@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Socle & Régimes</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;
+--line:#e1e0d9;--axis:#c3c2b7;--ring:rgba(11,11,11,.10);--energy:#eb6834;--growth:#2a78d6;--gold:#eda100;--gave:#1baf7a;
+--sat:#6250d6;--cash:#c3c2b7;--accent:#2a78d6;--bar:#2a78d6;--good:#006300;--bad:#c4312f;--warn:#9a6700}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--page:#0d0d0d;--surface:#1a1a19;
+--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--line:#2c2c2a;--axis:#383835;--ring:rgba(255,255,255,.10);--energy:#d95926;
+--growth:#3987e5;--gold:#c98500;--gave:#199e70;--sat:#9085e9;--cash:#5d5c57;--accent:#3987e5;--bar:#3987e5;
+--good:#0ca30c;--bad:#e66767;--warn:#d9a400}}
+:root[data-theme="dark"]{color-scheme:dark;--page:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;
+--line:#2c2c2a;--axis:#383835;--ring:rgba(255,255,255,.10);--energy:#d95926;--growth:#3987e5;--gold:#c98500;--gave:#199e70;
+--sat:#9085e9;--cash:#5d5c57;--accent:#3987e5;--bar:#3987e5;--good:#0ca30c;--bad:#e66767;--warn:#d9a400}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 ui-sans-serif,-apple-system,"Segoe UI",Inter,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1280px;margin:0 auto;padding:28px 16px 56px}
+h1{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px}
+h2{font-size:16px;font-weight:600;margin:0}
+h3{font-size:13px;font-weight:600;margin:18px 0 8px;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em}
+p.lead{margin:0;color:var(--ink2);max-width:900px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 18px;color:var(--muted);font-size:12.5px}
+.meta b{color:var(--ink2);font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.tile{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:12px 14px}
+.tile .k{font-size:11.5px;color:var(--muted)}
+.tile .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:2px}
+.tile .s{font-size:12px;color:var(--ink2);margin-top:2px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 18px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--ink2);font:inherit;font-weight:500;padding:9px 12px;cursor:pointer;white-space:nowrap}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+section.tab{display:none}section.tab.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:18px 18px 14px;min-width:0}
+.card.now{box-shadow:0 0 0 2px var(--accent)}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.badge{font-size:11.5px;font-weight:600;color:var(--accent);border:1px solid currentColor;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.sig{color:var(--muted);font-size:12px;margin:2px 0 12px}
+.body{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:start}
+@media (max-width:640px){.body{grid-template-columns:1fr}.donut{justify-self:center}}
+.donut{position:relative;width:230px;height:230px}
+.donut svg{display:block;overflow:visible}
+.donut path{cursor:pointer;transition:opacity .12s}
+.donut svg.hl path{opacity:.25}.donut svg.hl path.on{opacity:1}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+.center .big{font-size:25px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.center .small{font-size:11.5px;color:var(--muted)}
+.legend{list-style:none;margin:0;padding:0}
+.legend>li{border-top:1px solid var(--line)}.legend>li:first-child{border-top:0}
+details summary{list-style:none;display:grid;grid-template-columns:12px 1fr auto;gap:10px;align-items:center;padding:7px 0;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+.sw{width:12px;height:12px;border-radius:3px}
+.lab{font-weight:500}.n{color:var(--muted);font-size:12px}
+.pct{font-variant-numeric:tabular-nums;font-weight:600;min-width:52px;text-align:right}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:640px){.mini{grid-template-columns:1fr}}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;align-items:center;font-size:12.5px}
+.bars .bl{color:var(--ink2);white-space:nowrap}
+.bars .bt{height:10px;border-radius:0 4px 4px 0;background:var(--bar);min-width:2px}
+.bars .bt.cash{background:var(--cash)}
+.bars .bv{font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+@media (max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.kpi .k{font-size:11px;color:var(--muted)}.kpi .v{font-weight:600;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:11px;color:var(--ink2)}
+.tw{overflow-x:auto;border:1px solid var(--ring);border-radius:10px;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:500;color:var(--muted);font-size:11.5px;position:sticky;top:0;background:var(--surface);cursor:pointer;user-select:none}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+th[data-sort="asc"]::after{content:" ▲"}th[data-sort="desc"]::after{content:" ▼"}
+td.nm{max-width:240px;overflow:hidden;text-overflow:ellipsis;color:var(--ink2)}
+tr:hover td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.scroll{max-height:560px;overflow:auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+input[type=search],select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--ring);border-radius:8px;padding:6px 10px}
+input[type=search]{min-width:240px}
+.chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--ink2)}
+.ok{color:var(--good)}.ko{color:var(--bad)}.wa{color:var(--warn)}
+.note{color:var(--muted);font-size:12px;margin:8px 0 0;max-width:980px}
+.rules td:first-child{font-weight:600;width:70px}.rules td:nth-child(3){white-space:normal}
+.tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--ring);border-radius:8px;
+padding:8px 10px;font-size:12.5px;box-shadow:0 6px 24px rgba(0,0,0,.16);opacity:0;transition:opacity .08s;z-index:10;max-width:300px}
+.tip b{display:block;margin-bottom:2px}.tip span{color:var(--ink2)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:16px}
+</style></head><body><main>
+<h1>Socle & Régimes : tableau de bord</h1>
+<p class="lead">Portefeuille unique de 37 500 € réparti au prorata sur trois comptes IBKR, mêmes ordres en même temps. Poids en % du capital total. Outil de décision : aucun ordre n'est transmis, pas un conseil en investissement.</p>
+<div class="ctl" id="modeSw" style="margin:12px 0 4px"></div>
+<p class="note" id="modeNote" style="margin:0 0 10px"></p>
+<div class="meta" id="meta"></div>
+<div class="tiles" id="tiles"></div>
+<nav role="tablist" id="nav"></nav>
+
+<section class="tab" id="t-rep"><div class="grid" id="cards"></div>
+<p class="note">Anneau intérieur : rôles ; anneau extérieur : lignes. Survoler un segment pour les montants par compte ; ouvrir un rôle pour le détail. Géographie = pays du siège ; devise = devise de cotation (une action cotée en USD reste exposée au dollar).</p></section>
+
+<section class="tab" id="t-buy">
+<div class="tiles" id="buyRegime"></div>
+<p class="note" id="buyRegimeNote" style="margin:0 0 14px"></p>
+<div class="ctl" id="buyAcc"></div>
+<div class="tiles" id="buyTiles"></div>
+<div class="tw scroll"><table id="buyTable"></table></div>
+<p class="note" id="buyNote"></p></section>
+
+<section class="tab" id="t-risk">
+<div class="tw"><table id="riskTable"></table></div>
+<p class="note">Rétro-calcul mensuel en euros (taux BCE) des portefeuilles cibles d'aujourd'hui tenus à poids fixes d'octobre 2018 à octobre 2026, cash à 0 %. Les titres choisis aujourd'hui sont appliqués au passé : les rendements moyens sont flattés (biais de sélection) ; la VaR et les pertes en stress sont des ordres de grandeur, pas des garanties. VaR 95 % à 1 mois : perte dépassée un mois sur vingt. CVaR : perte moyenne au-delà de ce seuil. VaR 1 an paramétrique : loi normale sur rendement et volatilité annualisés.</p>
+<h3>VaR 95 % à 1 mois par compte (régime actuel)</h3><div class="tw"><table id="varAcc"></table></div>
+</section>
+
+<section class="tab" id="t-ord">
+<div class="ctl"><label>Scénario <select id="ordScen"></select></label><input type="search" id="ordQ" placeholder="Filtrer (titre, nom, rôle, pays)"></div>
+<div class="tw scroll"><table id="ordTable"></table></div>
+<p class="note" id="ordNote"></p></section>
+
+<section class="tab" id="t-data">
+<h3>Régime (clôtures de fin de mois)</h3><div class="tw"><table id="regTable"></table></div><p class="note" id="regNote"></p>
+<h3>Historique du quadrant (24 mois)</h3><div class="tw"><table id="histTable"></table></div>
+<h3>Satellites candidats par scénario</h3><div class="ctl"><select id="candScen"></select></div><div class="tw"><table id="candTable"></table></div>
+<h3>Screening complet (titres notés)</h3>
+<div class="ctl"><input type="search" id="scrQ" placeholder="Filtrer (titre, nom, pays, secteur)"><select id="scrSrc"><option value="">Toutes sources</option><option>SEC</option><option>LSE 1-2 ans</option></select>
+<label><input type="checkbox" id="scrOk"> score ≥ 7 sans éliminatoire</label><span class="n" id="scrN"></span></div>
+<div class="tw scroll"><table id="scrTable"></table></div>
+<p class="note">Source SEC : panel point-in-time 5-8 ans. Source LSE 1-2 ans : dernier exercice + croissance par action publiée sur 5 ans ; ROCE et marges sur un seul exercice. Cours dans la devise de cotation (pence pour les titres de Londres).</p>
+<div class="two"><div><h3>Rôle croissance : revue des plus grandes capitalisations</h3><div class="tw scroll"><table id="grTable"></table></div></div>
+<div><h3>Rôle or : éligibilité R7</h3><div class="tw"><table id="goldTable"></table></div><p class="note" id="goldNote"></p>
+<h3>Panier Gave (boom déflationniste)</h3><div class="tw scroll"><table id="gaveTable"></table></div></div></div>
+</section>
+
+<section class="tab" id="t-rules"><div class="tw"><table class="rules" id="rulesTable"></table></div>
+<p class="note">Décisions du 2026-11-02 : panier d'actions (pas d'ETF) ; plafond sectoriel = 10 % du total ; fractions d'actions ; tout en compte-titres ; base achetée en une fois ; 3 minières d'or seulement dans le compte de 7 500 € ; fondamentaux hors US sur 1-2 ans acceptés.</p></section>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+const D=__DATA__;
+let MODE=D.meta.mode;try{MODE=localStorage.getItem('sr-mode')||MODE}catch(e){}
+if(D.modes&&D.modes[MODE]){D.scenarios=D.modes[MODE].scenarios;D.achats=D.modes[MODE].achats}else MODE=D.meta.mode;
+const $=s=>document.querySelector(s);
+const P=(w,d=1)=>w==null?'–':(100*w).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d})+' %';
+const E=x=>x==null?'–':Math.round(x).toLocaleString('fr-FR')+' €';
+const N=(x,d=2)=>x==null?'–':x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const ACC=Object.entries(D.meta.accounts);
+const SC=Object.fromEntries(D.scenarios.map(s=>[s.q,s]));
+const CUR=SC[D.meta.current];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// ---- mode A / B
+const ML={B:'Mode B · 100 % actions (exécutable aujourd\'hui)',A:'Mode A · ETF et ETC UCITS (après autorisations)'};
+document.getElementById('modeSw').innerHTML=Object.keys(D.modes||{[MODE]:1}).sort().reverse().map(m=>`<button class="chip" data-m="${m}" style="cursor:pointer;padding:6px 14px;${m===MODE?'background:var(--accent);color:#fff;border-color:var(--accent)':''}">${ML[m]||m}</button>`).join(' ');
+document.getElementById('modeSw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.m===MODE)return;try{localStorage.setItem('sr-mode',b.dataset.m)}catch(err){}location.reload()});
+document.getElementById('modeNote').innerHTML=MODE==='A'?'<b>Mode A</b> (§4.1) : or = ETC or physique (rôle entier, sans ajustement k), obligations = ETF d\'État zone euro 7-10 ans (aussi en bust déflationniste), cash = fonds monétaire EUR (tampon de 5 % en compte). Croissance et satellites inchangés (panier d\'actions, décision du 2026-11-02). Exige les autorisations Stocks Allemagne / Pays-Bas sur chaque compte client (watchlist IBKR 113). VaR : or reconstitué depuis GLD converti en EUR ; fonds monétaire compté à rendement nul.':'<b>Mode B</b> (§4.2) : or = redevances + minières ajustées en volatilité, obligations = 50 % cash + 50 % défensives (panier Gave), cash en compte.';
+// ---- en-tête
+$('#meta').innerHTML=[`Décision du <b>${D.meta.date}</b> (clôtures de fin ${D.meta.month})`,`Régime en vigueur : <b>${CUR.title}</b>`,
+ ...ACC.map(([k,v])=>`${k} <b>${E(v)}</b>`),`Enveloppe : <b>${D.meta.envelope}</b>`].map(x=>`<span>${x}</span>`).join('');
+const r=CUR.risk;
+const tiles=[['Quadrant',CUR.title,CUR.signals],[MODE==='A'?'Investi (hors tampon)':'Investi en actions',P(CUR.invested),`cash ${P(CUR.cash)}`],
+ ['VaR 95 % · 1 mois',P(r.var_95_1m),`${E(r.var_95_1m*D.meta.total)} sur ${E(D.meta.total)}`],
+ ['CVaR 95 % · 1 mois',P(r.cvar_95_1m),E(r.cvar_95_1m*D.meta.total)],
+ ['Pire chute (rétro-calcul)',P(r.max_drawdown),`pire mois ${P(r.worst_month)} (${r.worst_month_date})`],
+ ['Seuil WTI',N(D.regime.wti_threshold,1)+' $','au-dessus : S_énergie −1'],
+ ['Prochaine décision','1er jour ouvré','du mois suivant (R5)']];
+$('#tiles').innerHTML=tiles.map(([k,v,s])=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+// ---- onglets
+const TABS=[['t-buy','Achats du jour'],['t-rep','Répartition'],['t-risk','Risque et VaR'],['t-ord','Ordres par compte'],['t-data','Données'],['t-rules','Règles']];
+$('#nav').innerHTML=TABS.map(([id,l],i)=>`<button role="tab" data-t="${id}" aria-selected="${i===0}">${l}</button>`).join('');
+function show(id){document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id===id));
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===id));try{localStorage.setItem('sr-tab',id)}catch(e){}}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)});
+let first='t-buy';try{first=localStorage.getItem('sr-tab')||first}catch(e){}show(first);
+// ---- infobulle
+const tip=$('#tip');
+function showTip(e,h){tip.innerHTML=h;tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-310)+'px';tip.style.top=(e.clientY+14)+'px'}
+function hideTip(){tip.style.opacity=0}
+const accAmt=it=>ACC.map(([k])=>`${k.replace('IBKR_','')} ${E(it.acc?.[k])}`).join(' · ');
+// ---- anneaux
+const NS='http://www.w3.org/2000/svg';
+function arc(cx,cy,r0,r1,a0,a1){const L=a1-a0>Math.PI?1:0,p=(rr,a)=>[cx+rr*Math.sin(a),cy-rr*Math.cos(a)];
+ const[x0,y0]=p(r1,a0),[x1,y1]=p(r1,a1),[x2,y2]=p(r0,a1),[x3,y3]=p(r0,a0);
+ return `M${x0},${y0}A${r1},${r1} 0 ${L} 1 ${x1},${y1}L${x2},${y2}A${r0},${r0} 0 ${L} 0 ${x3},${y3}Z`}
+function bars(rows,max){return `<div class="bars">`+rows.map(([k,w])=>`<span class="bl">${esc(k)}</span><span class="bt${/^Cash|^EUR$/.test(k)&&k!=='EUR'||k.startsWith('Cash')?' cash':''}" style="width:${Math.max(1,100*w/max)}%"></span><span class="bv">${P(w)}</span>`).join('')+`</div>`}
+function fold(rows,n){if(rows.length<=n)return rows;const h=rows.slice(0,n-1),o=rows.slice(n-1).reduce((a,[,w])=>a+w,0);return[...h,['Autres',o]]}
+for(const s of D.scenarios){
+ const c=document.createElement('section');c.className='card'+(s.q===D.meta.current?' now':'');
+ const geo=fold(s.geo,8),ccy=fold(s.ccy,6);
+ c.innerHTML=`<div class="head"><h2>${s.title}</h2>${s.q===D.meta.current?'<span class="badge">régime actuel</span>':''}</div><div class="sig">${s.signals}</div>
+ <div class="body"><div class="donut"><svg width="230" height="230" viewBox="0 0 230 230" role="img" aria-label="Répartition ${s.title}"></svg>
+ <div class="center"><div class="big">${P(s.invested)}</div><div class="small">${MODE==="A"?"investi (ETF compris)":"investi en actions"}<br>${P(s.cash)} cash</div></div></div><ul class="legend"></ul></div>
+ <div class="mini"><div><h3 style="margin-top:0">Pays (siège)</h3>${bars(geo,Math.max(...geo.map(x=>x[1])))}</div>
+ <div><h3 style="margin-top:0">Devise de cotation</h3>${bars(ccy,Math.max(...ccy.map(x=>x[1])))}</div></div>
+ <div class="kpis">${[['VaR 95 % 1 m',P(s.risk.var_95_1m),E(s.risk.var_95_1m*D.meta.total)],['CVaR 95 % 1 m',P(s.risk.cvar_95_1m),E(s.risk.cvar_95_1m*D.meta.total)],
+  ['Volatilité',P(s.risk.vol_annual),'annualisée'],['Pire chute',P(s.risk.max_drawdown),'2018-2026']].map(([k,v,x])=>`<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${x}</div></div>`).join('')}</div>`;
+ const svg=c.querySelector('svg'),ul=c.querySelector('.legend');let a=0;const g=.012;
+ for(const ro of s.roles){const col=`var(--${ro.tok})`,a0=a,a1=a+ro.w*2*Math.PI;
+  const pi=document.createElementNS(NS,'path');pi.setAttribute('d',arc(115,115,55,80,a0+g/2,a1-g/2));pi.setAttribute('fill',col);pi.dataset.role=ro.key;svg.appendChild(pi);
+  pi.addEventListener('mousemove',e=>showTip(e,`<b>${ro.label} : ${P(ro.w)}</b><span>${E(ro.w*D.meta.total)} au total</span>`));pi.addEventListener('mouseleave',hideTip);
+  let b=a0;for(const it of ro.items){const b1=b+it.w*2*Math.PI,gg=Math.min(g/2,(b1-b)/4);
+   const p=document.createElementNS(NS,'path');p.setAttribute('d',arc(115,115,84,111,b+gg,b1-gg));p.setAttribute('fill',col);p.dataset.role=ro.key;svg.appendChild(p);
+   p.addEventListener('mousemove',e=>showTip(e,`<b>${esc(it.t)} : ${P(it.w,2)}</b><span>${esc(it.n)}${it.country?' · '+esc(it.country):''}</span><br><span>${E(it.w*D.meta.total)} au total</span><br><span>${accAmt(it)}</span>`));
+   p.addEventListener('mouseleave',hideTip);b=b1}
+  a=a1;
+  const li=document.createElement('li');
+  const rows=ro.items.map(it=>`<tr><td>${esc(it.t)}</td><td class="nm">${esc(it.n)}</td><td class="num">${P(it.w,2)}</td>${ACC.map(([k])=>`<td class="num">${E(it.acc?.[k])}</td>`).join('')}</tr>`).join('');
+  li.innerHTML=`<details><summary><span class="sw" style="background:${col}"></span><span class="lab">${ro.label} <span class="n">${ro.key==='cash'?'':ro.items.length+' ligne'+(ro.items.length>1?'s':'')}</span></span><span class="pct">${P(ro.w)}</span></summary>
+  <div class="tw" style="margin:2px 0 10px"><table><tr><th>Titre</th><th></th><th class="num">Poids</th>${ACC.map(([k])=>`<th class="num">${k.replace('IBKR_','')}</th>`).join('')}</tr>${rows}</table></div></details>`;
+  li.addEventListener('mouseenter',()=>{svg.classList.add('hl');svg.querySelectorAll(`path[data-role="${ro.key}"]`).forEach(p=>p.classList.add('on'))});
+  li.addEventListener('mouseleave',()=>{svg.classList.remove('hl');svg.querySelectorAll('path.on').forEach(p=>p.classList.remove('on'))});
+  ul.appendChild(li)}
+ $('#cards').appendChild(c)}
+// ---- tables génériques triables
+function table(el,cols,rows){let key=null,dir=1;
+ function draw(){const rs=key==null?rows:[...rows].sort((x,y)=>{const a=x[key],b=y[key];if(a==null)return 1;if(b==null)return -1;return(a>b?1:a<b?-1:0)*dir});
+  el.innerHTML=`<thead><tr>${cols.map(c=>`<th class="${c.num?'num':''}" data-k="${c.k}" ${key===c.k?`data-sort="${dir>0?'asc':'desc'}"`:''}>${c.l}</th>`).join('')}</tr></thead><tbody>`+
+  rs.map(r=>`<tr>${cols.map(c=>`<td class="${c.num?'num':''} ${c.cls||''}">${c.f?c.f(r[c.k],r):esc(r[c.k])}</td>`).join('')}</tr>`).join('')+'</tbody>';
+  el.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;dir=key===k?-dir:(cols.find(c=>c.k===k).num?-1:1);key=k;draw()})}
+ draw();return{set(r){rows=r;draw()}}}
+// ---- risque
+const RK=[['invested',MODE==='A'?'Investi (ETF compris)':'Investi en actions',x=>P(x)],['vol_annual','Volatilité annualisée',x=>P(x)],['var_95_1m','VaR 95 % · 1 mois',x=>P(x)],
+ ['cvar_95_1m','CVaR 95 % · 1 mois',x=>P(x)],['var_99_1m','VaR 99 % · 1 mois',x=>P(x)],['var_95_1y_param','VaR 95 % · 1 an (paramétrique)',x=>P(x)],
+ ['worst_month','Pire mois',(x,s)=>`${P(x)} <span class="n">${s.risk.worst_month_date}</span>`],['max_drawdown','Pire chute',x=>P(x)],
+ ['mean_annual','Rendement annuel rétro-calculé (biaisé)',x=>`<span class="n">${P(x)}</span>`]];
+const st=Object.keys(CUR.risk.stress);
+$('#riskTable').innerHTML=`<thead><tr><th>Indicateur</th>${D.scenarios.map(s=>`<th class="num">${s.title}${s.q===D.meta.current?' ●':''}</th>`).join('')}</tr></thead><tbody>`+
+ RK.map(([k,l,f])=>`<tr><td>${l}</td>${D.scenarios.map(s=>`<td class="num">${f(s.risk[k],s)}</td>`).join('')}</tr>`).join('')+
+ st.map(k=>`<tr><td>Stress : ${k}</td>${D.scenarios.map(s=>`<td class="num ${s.risk.stress[k]<0?'ko':'ok'}">${P(s.risk.stress[k])}</td>`).join('')}</tr>`).join('')+
+ `<tr><td>VaR 95 % · 1 mois en €</td>${D.scenarios.map(s=>`<td class="num">${E(s.risk.var_95_1m*D.meta.total)}</td>`).join('')}</tr></tbody>`;
+$('#varAcc').innerHTML=`<thead><tr><th>Compte</th><th class="num">Capital</th><th class="num">VaR 95 % 1 m</th><th class="num">CVaR 95 % 1 m</th><th class="num">VaR 95 % 1 an</th><th class="num">Pire chute</th></tr></thead><tbody>`+
+ ACC.map(([k,v])=>`<tr><td>${k}</td><td class="num">${E(v)}</td><td class="num">${E(CUR.risk.var_95_1m*v)}</td><td class="num">${E(CUR.risk.cvar_95_1m*v)}</td><td class="num">${E(Math.max(0,CUR.risk.var_95_1y_param)*v)}</td><td class="num">${E(-CUR.risk.max_drawdown*v)}</td></tr>`).join('')+'</tbody>';
+// ---- ordres
+const opt=D.scenarios.map(s=>`<option value="${s.q}" ${s.q===D.meta.current?'selected':''}>${s.title}${s.q===D.meta.current?' (actuel)':''}</option>`).join('');
+$('#ordScen').innerHTML=opt;$('#candScen').innerHTML=opt;
+const ordCols=[{k:'role',l:'Rôle'},{k:'t',l:'Titre'},{k:'n',l:'Société',cls:'nm'},{k:'country',l:'Pays'},{k:'ccy',l:'Devise'},
+ {k:'w',l:'Poids',num:1,f:x=>P(x,2)},{k:'tot',l:'Total',num:1,f:E},...ACC.map(([k])=>({k:'a_'+k,l:k.replace('IBKR_',''),num:1,f:E})),
+ {k:'price',l:'Cours',num:1,f:x=>N(x)},{k:'pdate',l:'Date'},{k:'maxp',l:'Prix max',num:1,f:x=>N(x)},{k:'score',l:'Score',num:1,f:x=>x==null?'–':x},{k:'rules',l:'Règles'}];
+function ordRows(){const s=SC[$('#ordScen').value],q=$('#ordQ').value.toLowerCase();
+ return s.roles.filter(r=>r.key!=='cash').flatMap(r=>r.items.map(it=>({...it,role:r.label,tot:it.w*D.meta.total,...Object.fromEntries(ACC.map(([k])=>['a_'+k,it.acc?.[k]]))})))
+  .filter(x=>!q||[x.t,x.n,x.role,x.country].join(' ').toLowerCase().includes(q))}
+const ordT=table($('#ordTable'),ordCols,ordRows());
+function ordUpd(){ordT.set(ordRows());const s=SC[$('#ordScen').value];
+ const inv=ACC.map(([k])=>`${k} ${E(s.roles.filter(r=>r.key!=='cash').flatMap(r=>r.items).reduce((a,it)=>a+(it.acc?.[k]||0),0))}`).join(' · ');
+ $('#ordNote').innerHTML=`Montants investis : ${inv}. Le reste de chaque compte reste en cash. ${D.meta.overrides.IBKR_risk} pour IBKR_risk. ${D.meta.base_entry}. Ordres en montant, à cours limité ; aucun ordre dans les 48 h suivant une séance ≤ −3 %.`+(s.notes.length?` Notes : ${s.notes.map(esc).join(' ; ')}.`:'')}
+$('#ordScen').onchange=ordUpd;$('#ordQ').oninput=ordUpd;ordUpd();
+// ---- données
+const sg=x=>x>0?'<span class="ok">+1</span>':'<span class="ko">−1</span>';
+table($('#regTable'),[{k:0,l:'Ratio'},{k:1,l:'Valeur',num:1,f:x=>N(x,x<0.1?5:3)},{k:2,l:'MM 84 mois',num:1,f:x=>N(x,x<0.1?5:3)},{k:3,l:'Écart',num:1,f:x=>P(x)},{k:4,l:'Signal',num:1,f:sg}],D.regime.rows);
+$('#regNote').innerHTML=`Quadrant : <b>${D.regime.label}</b>. Seuil WTI de fin de mois : ${N(D.regime.wti_threshold,1)} $ (au-dessus : S_énergie −1). Seuil GLD : ${N(D.regime.gold_threshold,1)} (au-dessus : S_monnaie −1). WTI : ${esc(D.regime.wti_source)}. Contrôle sur moyennes mensuelles : ${esc(D.regime.control)}.`;
+table($('#histTable'),[{k:0,l:'Mois'},{k:1,l:'Quadrant'},{k:2,l:'S_énergie',num:1,f:sg},{k:3,l:'S_monnaie',num:1,f:sg}],[...D.regime.history].reverse());
+const candCols=[{k:'t',l:'Titre'},{k:'n',l:'Société',cls:'nm'},{k:'country',l:'Pays'},{k:'sector',l:'Secteur'},{k:'cat',l:'Catégorie'},{k:'score',l:'Score',num:1},
+ {k:'price',l:'Cours',num:1,f:x=>N(x)},{k:'pe_now',l:'P/E',num:1,f:x=>x==null?'–':N(x,1)},{k:'pe_med',l:'Médiane 5 ans',num:1,f:x=>x==null?'–':N(x,1)},{k:'pe_pct',l:'Percentile',num:1,f:x=>x==null?'–':P(x,0)},
+ {k:'vm',l:'Méthode R13',f:x=>esc(x||'–')},{k:'maxp',l:'Prix max',num:1,f:x=>N(x)},{k:'disc',l:'Décote',num:1,f:x=>P(x,0)},{k:'mom',l:'Mom. 12-1',num:1,f:x=>P(x,0)},
+ {k:'comp',l:'Composite',num:1,f:x=>N(x)},{k:'buy',l:'R18',f:(x,r)=>x?'<span class="ok">ACHAT'+(r.half?' (demi-poids)':'')+'</span>':`<span class="n">non (${esc(r.why)})</span>`},{k:'src',l:'Source'}];
+const candT=table($('#candTable'),candCols,SC[$('#candScen').value].cands);$('#candScen').onchange=()=>candT.set(SC[$('#candScen').value].cands);
+const scrCols=[{k:'t',l:'Titre'},{k:'n',l:'Société',cls:'nm'},{k:'country',l:'Pays'},{k:'sector',l:'Secteur'},{k:'cat',l:'Catégorie'},{k:'score',l:'Score',num:1},
+ {k:'elim',l:'Éliminatoires',f:x=>x?`<span class="ko">${esc(x)}</span>`:'<span class="ok">aucun</span>'},{k:'mcap',l:'Capi. Md€',num:1,f:x=>N(x,0)},
+ {k:'price',l:'Cours',num:1,f:x=>N(x)},{k:'ccy',l:'Dev.'},{k:'maxp',l:'Prix max',num:1,f:x=>N(x)},{k:'disc',l:'Décote',num:1,f:x=>P(x,0)},
+ {k:'pe',l:'P/E',num:1,f:x=>N(x,1)},{k:'evebit',l:'EV/EBIT',num:1,f:x=>N(x,1)},{k:'roce',l:'ROCE',num:1,f:x=>P(x,0)},{k:'epsg',l:'BPA 5 a',num:1,f:x=>P(x,0)},
+ {k:'nde',l:'DN/EBITDA',num:1,f:x=>N(x)},{k:'ic',l:'Couv. int.',num:1,f:x=>N(x,1)},{k:'src',l:'Source'}];
+function scrRows(){const q=$('#scrQ').value.toLowerCase(),src=$('#scrSrc').value,ok=$('#scrOk').checked;
+ const r=D.screen.filter(x=>(!q||[x.t,x.n,x.country,x.sector].join(' ').toLowerCase().includes(q))&&(!src||x.src===src)&&(!ok||(x.score>=7&&!x.elim)));
+ $('#scrN').textContent=`${r.length} / ${D.screen.length} titres`;return r}
+const scrT=table($('#scrTable'),scrCols,scrRows());['#scrQ','#scrSrc','#scrOk'].forEach(s=>$(s).addEventListener('input',()=>scrT.set(scrRows())));
+table($('#grTable'),[{k:'bucket',l:'Panier',f:x=>({world:'monde',energy:'énergie'}[x]||x)},{k:'symbol',l:'Titre'},{k:'longName',l:'Société',cls:'nm'},{k:'mcap_eur',l:'Capi. Md€',num:1,f:x=>N(x/1e9,0)},
+ {k:'score',l:'Score',num:1,f:x=>x==null?'–':x},{k:'net_debt_ebitda',l:'DN/EBITDA',num:1,f:x=>N(x)},{k:'source',l:'Source'},
+ {k:'status',l:'Statut',f:x=>x==='retenu'?'<span class="ok">retenu</span>':'<span class="ko">écarté</span>'},{k:'reason',l:'Motif'}],D.growth);
+table($('#goldTable'),[{k:'t',l:'Titre'},{k:'bucket',l:'Sous-panier'},{k:'corr',l:'Corr. or',num:1,f:x=>N(x)},{k:'beta',l:'Bêta marché',num:1,f:x=>N(x)},
+ {k:'vol',l:'Vol.',num:1,f:x=>P(x,0)},{k:'ok',l:'R7',f:(x,r)=>x?'<span class="ok">oui</span>':`<span class="ko">non</span> ${esc(r.reason)}`}],D.gold);
+$('#goldNote').textContent=D.gold_k==null?'Rôle or inactif.':`k = ${N(D.gold_k)} : part investie en actions du rôle or, le reste en cash. IBKR_risk : 3 minières (les plus corrélées à l'or).`;
+table($('#gaveTable'),[{k:'t',l:'Titre'},{k:'n',l:'Société',cls:'nm'},{k:'sector',l:'Secteur'},{k:'beta',l:'Bêta',num:1,f:x=>N(x)},{k:'vol',l:'Vol.',num:1,f:x=>P(x,0)},
+ {k:'cv',l:'Corr. ΔVIX',num:1,f:x=>N(x)},{k:'chosen',l:'Retenu',f:x=>x?'<span class="ok">oui</span>':''}],D.gave);
+
+// ---- achats du jour
+(function(){const A=D.achats;if(!A){document.querySelector('[data-t="t-buy"]').remove();document.getElementById('t-buy').remove();return}
+const rc=A.regime_check;
+$('#buyRegime').innerHTML=[['Quadrant (clôtures octobre)',CUR.title,CUR.signals],
+ ['Seuil WTI',N(rc.threshold,2)+' $','au-dessus : S_énergie −1'],
+ ['CLZ6 clôture '+rc.cl_last_date,N(rc.cl_last,2)+' $','IBKR, contrat de décembre'],
+ ['WTI spot estimé 30/10',N(rc.est_last,2)+' $','CLZ6 + écart spot-futur '+N(rc.basis_last,2)],
+ ['Marge sur le seuil',N(rc.est_low-rc.threshold,2)+' $','écart minimal observé '+N(rc.basis_min,2)+' ; bascule si < '+N(rc.breakeven_basis,2)],
+ ['Signal',rc.robust?'confirmé':'à confirmer',rc.robust?'S_énergie −1, S_monnaie −1':'']].map(([k,v,s])=>`<div class="tile"><div class="k">${k}</div><div class="v" style="font-size:18px">${v}</div><div class="s">${s}</div></div>`).join('');
+$('#buyRegimeNote').innerHTML=`Régime vérifié le ${A.asof.slice(0,10)} : FRED (WTI spot) s'arrête au ${rc.spot_last_date} ; la clôture officielle du 30/10 n'est pas publiée. L'écart spot-futur observé du 20 au 27/10 (${Object.values(rc.basis).map(x=>N(x,2)).join(' ; ')}) reste supérieur à ${N(rc.breakeven_basis,2)} $ : il faudrait un écart quasi nul pour que le signal bascule. Contrôle à refaire à la publication FRED (≈ 4-5 novembre).`;
+let cur=A.order[0];
+function drawBuy(){const d=A.accounts[cur];
+ $('#buyAcc').innerHTML=A.order.map(a=>`<button class="chip" data-a="${a}" style="cursor:pointer;padding:5px 12px;${a===cur?'background:var(--accent);color:#fff;border-color:var(--accent)':''}">${a==='TOTAL'?'Total 3 comptes':a.replace('IBKR_','')+' · '+E(A.accounts[a].capital)}</button>`).join(' ');
+ $('#buyAcc').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.a;drawBuy()});
+ const sm=d.sum,f=d.fx;
+ $('#buyTiles').innerHTML=[['À investir aujourd\'hui',E(sm.eur),P(sm.eur/d.capital)+' du capital'],
+  ['Montant en dollars',N(sm.usd,0)+' $',f.method==='par compte'?'taux EUR.USD '+N(A.fx.bid,5):'taux appliqué '+N(f.rate,5)],
+  ['Change',f.method==='par compte'?E(sm.fx):E(sm.fx),f.method==='par compte'?'selon le compte':'conversion '+f.method+(f.manual_eur!=null?' ('+N(f.manual_eur,2)+' € manuel / '+N(f.auto_eur,2)+' € auto)':'')],
+  ['Frais de courtage',E(sm.comm),'tarif Fixed ; '+E(d.alt_comm)+' si actions entières'],
+  ['Coût du spread (½)',E(sm.sprc),'ask contre milieu de fourchette'],
+  ['Coût total d\'entrée',E(sm.cost),P(sm.cost/sm.eur)+' du montant investi']].map(([k,v,s])=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+ const st=r=>r.cond?'<span class="wa">conditionnel : thèse R20 à écrire, tranche 1/4</span>':'<span class="ok">base (sans filtre de valorisation)</span>';
+ const cols=[{k:'t',l:'Ticker'},{k:'n',l:'Société',cls:'nm'},{k:'role',l:'Rôle'},{k:'w',l:'Poids',num:1,f:x=>P(x,2)},{k:'eur',l:'Montant €',num:1,f:x=>N(x,2)},
+ {k:'usd',l:'Montant $',num:1,f:(x,r)=>x==null?'<span class="n">EUR</span>':N(x,2)},{k:'rate',l:'Taux EUR.USD',num:1,f:x=>x==null?'–':N(x,5)},
+ {k:'ask',l:'Cours (ask)',num:1,f:(x,r)=>N(x,2)+' '+(r.ccy==='USD'?'$':'€')},{k:'qty',l:'Quantité',num:1,f:x=>N(x,4)},
+ {k:'spr',l:'Spread',num:1,f:(x,r)=>P(x,2)+(r.data==='différé'?'<span class="n"> diff.</span>':'')},
+ {k:'fx',l:'Perte change €',num:1,f:x=>N(x,2)},{k:'comm',l:'Frais €',num:1,f:x=>N(x,2)},{k:'sprc',l:'Spread €',num:1,f:x=>N(x,2)},
+ {k:'cost',l:'Coût total €',num:1,f:x=>N(x,2)},{k:'cost_pct',l:'Coût %',num:1,f:x=>P(x,2)},
+ {k:'cond',l:'Statut',f:(x,r)=>st(r)}];
+ if(cur==='TOTAL'){cols.splice(5,2);}
+ if(window.__buyT){}
+ $('#buyTable').innerHTML='';const tb=table($('#buyTable'),cols,d.rows);
+ const sum=`<tr style="font-weight:600"><td colspan="${cur==='TOTAL'?4:4}">Total (hors conditionnel)</td><td class="num">${N(sm.eur,2)}</td>${cur==='TOTAL'?'':'<td class="num">'+N(sm.usd,2)+'</td><td></td>'}<td colspan="3"></td><td class="num">${N(sm.fx,2)}</td><td class="num">${N(sm.comm,2)}</td><td class="num">${N(sm.sprc,2)}</td><td class="num">${N(sm.cost,2)}</td><td class="num">${P(sm.cost/sm.eur,2)}</td><td></td></tr>`;
+ $('#buyTable').insertAdjacentHTML('beforeend',sum.replace('<tr','<tfoot><tr').replace(/<\/tr>$/,'</tr></tfoot>'));
+}
+drawBuy();
+$('#buyNote').innerHTML=`<b>R13 (décision du 2026-11-02) :</b> la base n'a pas de filtre de valorisation (santé seulement : score ≥ 5, aucun éliminatoire, 6 titres max par secteur). Les satellites entrent si leur P/E est au plus égal à sa médiane 5 ans (P/E normalisé 8 ans pour les cycliques) ; sans historique (hors US), repli sur le prix maximal et demi-poids.<br>
+<b>Cotations :</b> ${A.asof.replace('T',' ').slice(0,16)} UTC, ${A.session}. Les spreads de pré-ouverture sont plus larges qu'en séance : refaire la cotation à l'ouverture (15h30 Paris) et placer des ordres limités au ask ou en dessous. Données ASML différées.<br>
+<b>Change :</b> EUR.USD bid ${N(A.fx.bid,5)} / ask ${N(A.fx.ask,5)} (BCE du 30/10 : ${N(A.fx.ecb_2026_10_30,4)}). Conversion manuelle : ${A.fees.fx_manual} ; automatique : ${A.fees.fx_auto}. Le choix le moins cher est retenu par compte (« perte change » = écart bid/milieu + commission de change, répartie au prorata).<br>
+<b>Frais :</b> hypothèse ${A.fees.plan}. États-Unis, fractions : ${A.fees.us_fractional}. Actions entières : ${A.fees.us_whole_fixed}. Pays-Bas : ${A.fees.nl_fixed_smart}. Source : ${A.fees.source}. Hors : taxe sur transactions financières (aucune ligne du jour n'y est soumise), commissions de dividendes d'ADR.<br>
+<b>Coût du spread :</b> ½ fourchette × quantité. <b>Coût total</b> = perte change + frais + coût du spread. Aucun ordre n'est transmis par l'outil.`;
+})();
+// ---- règles
+table($('#rulesTable'),[{k:'id',l:'Règle'},{k:'grp',l:'Module'},{k:'txt',l:'Contenu'},{k:'st',l:'État actuel',f:x=>/déclenché$|non codé|à écrire/.test(x)&&!/non déclenché/.test(x)?`<span class="wa">${esc(x)}</span>`:esc(x)}],D.rules);
+</script></body></html>

@@ -48,3 +48,19 @@ out/
 
 # Claude Code worktrees (nested git repos)
 .claude/worktrees/
+
+# London Strategic Edge exports: licence forbids redistribution
+data/lse/
+data/prices/
+
+# Portfolio lab outputs (derived from licensed LSE data)
+data/portfolio_lab/
+
+# notebooks with LSE-derived results (licence: no redistribution)
+notebooks/portfolio_IBKR_*.ipynb
+
+# Socle & Régimes : données sous licence, comptes, rapports, journal
+socle_regimes/accounts.yaml
+socle_regimes/data/
+socle_regimes/reports/
+socle_regimes/journal/

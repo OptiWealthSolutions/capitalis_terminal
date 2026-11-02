@@ -1,0 +1,183 @@
+# config.yaml — Socle & Régimes
+# Chaque paramètre ici est référencé dans STRATEGIE_SPEC.md (section indiquée en commentaire).
+# Règle : aucun nombre « magique » dans le code ; tout seuil vit ici.
+
+meta:
+  base_currency: EUR
+  broker: IBKR
+  mode: A                    # A = multi-actifs (ETF or / obligations disponibles) ; B = 100 % actions (§4)
+  as_of_lag_days_fundamentals: 90   # un bilan publié n'est utilisable que 90 jours après la clôture (§12)
+
+architecture:                # §2
+  base_weight: 0.70
+  satellites_weight_max: 0.40
+  base:
+    growth: 0.3333           # rôle « croissance » (actions monde)
+    cash: 0.3333             # rôle « robuste »
+    antifragile: 0.3334      # rôle « antifragile » : or OU obligations selon le signal monnaie
+  energy_min_share_of_growth: 0.20   # Gave ch. 10
+
+regime:                      # §3
+  ma_window_months: 84       # moyenne mobile 7 ans (testée : 36/60/84/120 donnent 5,5-5,9 % réel)
+  check_day: first_business_day_of_month
+  signals:
+    energy_efficiency: {numerator: SP500, denominator: WTI}                  # côté droit si > MM
+    currency_store:    {numerator: UST10_constant_duration_TR, denominator: GOLD_USD}  # bas si > MM
+    control_equity_vs_gold: {numerator: SP500, denominator: GOLD_USD}        # alerte seulement
+  eur_shadow_signals: true   # calculés et journalisés, NON utilisés tant que §3.4 n'est pas validé
+  price_basis: month_end     # §3.1 / §12.8 ; « monthly_average » = séries de research/ (contrôle)
+  borderline_gap: 0.03       # écart ratio/MM sous lequel le rapport signale un signal fragile (information seulement)
+
+roles_mode_A:                # §4.1 — UCITS / ETC (PRIIPs : pas d'ETF domiciliés aux États-Unis) ; ids IBKR vérifiés 2026-11-02
+  growth: equity_basket        # décision 2026-11-02 conservée : panier d'actions (roles_mode_B.growth) ; "etf" = ETF monde + ETF énergie
+  cash_buffer: 0.05            # cash laissé en compte (décision Léo 2026-11-02 : 5 %) ; le reste du cash va au fonds monétaire
+  bonds_in_bust_deflation: etf # R9 (100 % cash) vaut pour le mode B : en mode A les obligations d'État protègent en déflation
+  instruments:                 # premier = retenu ; les autres = alternatives (watchlist IBKR 113)
+    growth_world:  [{symbol: VWCE, conid: 375858281, exchange: IBIS2, currency: EUR, name: "Vanguard FTSE All-World UCITS ETF (Acc)"},
+                    {symbol: IWDA, conid: 100292038, exchange: AEB, currency: EUR, name: "iShares Core MSCI World UCITS ETF"}]
+    growth_energy: [{symbol: XDW0, conid: 227263991, exchange: IBIS2, currency: EUR, name: "Xtrackers MSCI World Energy UCITS ETF 1C"}]
+    cash:          [{symbol: XEON, conid: 46041702, exchange: IBIS2, currency: EUR, name: "Xtrackers II EUR Overnight Rate Swap UCITS ETF 1C"},
+                    {symbol: CSH2, conid: 185829298, exchange: SBF, currency: EUR, name: "Amundi Smart Overnight Return UCITS ETF"}]
+    gold:          [{symbol: 4GLD, conid: 50784405, exchange: IBIS, currency: EUR, name: "Xetra-Gold (ETC adossé à l'or physique)",
+                     history: {symbol: GLD, currency: USD}},
+                    {symbol: EGLN, conid: 257200855, exchange: FWB2, currency: EUR, name: "iShares Physical Gold ETC"}]
+    bonds:         [{symbol: IBGM, conid: 43614383, exchange: AEB, currency: EUR, name: "iShares € Govt Bond 7-10yr UCITS ETF"},
+                    {symbol: X710, conid: 51289507, exchange: IBIS2, currency: EUR, name: "Xtrackers II Eurozone Government Bond 7-10 UCITS ETF 1C"}]
+
+roles_mode_B:                # §4.2 — 100 % actions
+  growth:
+    type: equity_basket                # choix de Léo du 2026-11-02 : panier d'actions, pas d'ETF
+    n_world: 20
+    n_energy: 5                        # R3 : 20 % du rôle
+    selection: largest_caps_filtered   # plus grandes capitalisations admissibles (décision 2026-11-02)
+    min_score: 5                       # titres notés (SEC) : pas en zone de sortie R12
+    max_per_sector: 6
+    banks_insurance_exempt: true       # filtres de bilan sans objet pour banques et assurances (§5.1)
+    non_sec_rule: base_check_1y        # hors panel SEC : dette, couverture et FCF du dernier exercice LSE
+    prefer_currency: [EUR, USD]        # une cotation par société : en EUR si possible (pas de change), sinon USD
+  cash: {type: account_cash}           # le cash reste toujours autorisé dans un compte titres
+  gold:
+    universe: [royalty_streaming, gold_miners_large]
+    blend: {royalty_streaming: 0.5, gold_miners_large: 0.5}
+    min_names_per_bucket: 3
+    vol_match: {target: GOLD_USD, window_months: 36, k_cap: 1.0, k_default: 0.45}   # reste en cash
+    eligibility: {min_corr_gold_36m: 0.60, max_beta_market_36m: 0.70}
+  bonds:
+    normal: {cash: 0.5, defensives: 0.5}
+    defensives_method: gave_vix        # décision 2026-11-02 ; « sectors » = services publics + consommation de base (spec)
+    gave_vix:                          # actions les moins sensibles aux hausses du VIX (test 2012-2026, voir research/gave_vix.md)
+      country: United States           # historique de prix journalier disponible (panel SEC)
+      min_market_cap_usd: 30000000000
+      window_months: 36
+      max_beta: 0.50
+      max_vol: 0.22
+      n_names: 10
+    deflationary_bust: {cash: 1.0, defensives: 0.0}   # les défensives ont fait −29 % en 2008
+    defensives_sectors: [utilities, consumer_staples]
+  energy: {type: equity_basket, sectors: [energy_producers]}
+
+screening:                   # §5
+  eliminatory:
+    net_debt_to_ebitda_max: 3.0
+    interest_coverage_min: 5.0
+    fcf_negative_years_max_of_last_3: 1
+    share_count_cagr_3y_max: 0.03
+    interest_cover_unpublished_ok_if_nde_below: 1.0   # charge d'intérêts non publiée : sans objet si dette nette/EBITDA ≤ 1
+  score_points:              # 1 point chacun, total 10
+    roce_5y_min: 0.15
+    roce_5y_bonus: 0.25      # 2e point
+    gross_margin_min: 0.40   # ou > médiane du secteur (secteurs à faible marge)
+    operating_margin_min: 0.15
+    cash_conversion_min: 0.80
+    interest_coverage_bonus: 15.0
+    eps_cagr_5y_min: 0.10
+    revenue_cagr_5y_min: 0.05
+    peg_max: 1.5
+    ev_ebit_max: 12.0
+    ev_ebit_max_if_roce_above_bonus: 20.0
+  entry_score_min: 7
+  exit_score_below: 5
+  sector_relative_sectors: [energy, materials, industrials, utilities]   # seuils de marge/ROCE = quartile supérieur du secteur
+  excluded_for_grid: [banks, insurance]   # traités via ETF ou grille séparée
+  cyclicals_use_cycle_average_years: 8
+  cyclical_sectors: [energy, materials]      # catégorie « cyclique » de Lynch (§5.3), notée sur 8 ans
+  fast_grower_eps_cagr: 0.20                 # catégorie « croissance rapide » de Lynch
+  universe:                                  # §5.1
+    countries: [United States, Canada, United Kingdom, Japan, Germany, France, Netherlands, Switzerland, Sweden, Denmark, Norway, Finland, Italy, Spain, Belgium, Ireland, Austria, Portugal]
+    min_market_cap_eur: 2000000000
+    min_adv_eur: 5000000
+    history_years_required: 5                # sans 5 ans d'historique, les critères 5 ans valent 0 point
+    duplicate_listings: [ABX.TO]             # même société qu'une autre cotation au nom différent (Barrick = B)
+
+satellite_pockets:           # §4.3 — poche active selon le quadrant (R6)
+  boom_deflation: {name: qualite_croissance, sectors: [technology, healthcare, consumer_discretionary, communication]}
+  boom_inflation: {name: actifs_reels, sectors: [energy, materials, industrials]}
+  bust_inflation: {name: defense, sectors: [energy, materials_gold_royalty]}
+  bust_deflation: {name: defensif, sectors: [consumer_staples, healthcare]}
+
+valuation:                   # §5.4 prix d'achat maximal
+  expected_inflation: 0.025
+  min_fcf_yield_spread: 0.01          # rendement FCF ≥ inflation + 1 %
+  peg_cap_for_price: 1.5
+  max_price_rule: min_of_applicable   # min(prix PEG, prix EV/EBIT, prix FCF)
+
+ranking:                     # §6
+  weights: {quality: 0.5, price: 0.3, momentum: 0.2}
+  momentum_lookback_months: 12
+  momentum_skip_recent_months: 1
+
+weighting:                   # §7
+  satellite_method: HRP               # alternatives : inverse_vol, equal ; Markowitz seulement si §7.3 validé
+  cov_window_months: 36
+  cov_shrinkage: ledoit_wolf
+  max_weight_per_name_total: 0.05
+  max_weight_per_sector_in_satellites: 0.10
+  min_weight_per_name_total: 0.01
+  names_per_sector: [1, 2]
+
+timing:                      # §8
+  market_filter: {index: ACWI, ma_months: 10, applies_to: satellites_new_buys}
+  stock_filter: {ma_months: 10}
+  contrarian_discount_min: 0.20     # R18.3 : exception contrariante si décote ≥ 20 % sous le prix maximal
+  relative_valuation:               # R13 adoucie (2026-11-02) : P/E sous sa propre médiane 5 ans, satellites seulement
+    lookback_months: 60
+    min_points: 36                  # moins de 36 mois de P/E positif : repli prix maximal
+    eps_ffill_months: 3             # BPA du panel SEC reporté sur les mois pas encore couverts
+    fallback_weight_factor: 0.5     # repli prix maximal : demi-poids
+  entry_tranches: 4
+  entry_tranche_interval_days: 7
+  no_trade_after_index_drop_pct: 0.03
+  no_trade_cooldown_hours: 48
+
+rebalancing:                 # §9
+  base_check: monthly
+  base_band_relative: 0.20
+  regime_switch: immediate_at_month_end_signal
+  satellites_review: annual
+  satellite_line_trim_if_above_x_target: 1.5
+  use_cashflows_first: true
+  exit_tranches: 4
+
+objective:                   # §10
+  inflation_assumption: 0.025
+  central_nominal: 0.09
+  floor_nominal_10y: 0.045
+  ambition_nominal: [0.10, 0.12]
+  drawdown_budget_median: -0.15
+  drawdown_budget_p10: -0.25
+  failure_criterion: {metric: rolling_5y_cagr, below: 0.045}
+  bootstrap: {horizon_months: 120, block_months: 12, n_sims: 20000, seed: 42}
+  short_horizon_money: excluded_from_satellites   # argent à 2-3 ans : cash + antifragile de la base
+
+risk_kpis:                   # tableau de bord : VaR / stress par scénario, en EUR (poids fixes du jour)
+  start_month: 2018-09                 # premier rendement = oct. 2018 (inclut T4 2018, Covid, 2022)
+  var_levels: [0.95, 0.99]
+  stress_episodes:
+    "T4 2018": [2018-10, 2018-12]
+    "Covid": [2020-02, 2020-03]
+    "Inflation 2022": [2022-01, 2022-12]
+    "Tarifs 2025": [2025-02, 2025-04]
+
+costs:
+  commission_and_spread_per_trade: 0.001
+  tax_rate_cto_gains: 0.30
