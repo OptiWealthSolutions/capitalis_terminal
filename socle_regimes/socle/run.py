@@ -269,7 +269,7 @@ def _rules_for(l, mode: str = "B") -> str:
     if l.role == "antifragile_or" and mode == "A":
         return "R4 (S_monnaie = −1), §4.1 mode A : ETC or physique"
     if l.role == "croissance_monde":
-        return "R1, base 1/3 croissance"
+        return "R1, croissance de la base"
     if l.role == "croissance_energie":
         return "R3 (≥ 20 % énergie)"
     if l.role == "antifragile_or":

@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .. import data, montecarlo, risk, roles as roles_mod
+from .. import backtest, beta, data, montecarlo, risk, roles as roles_mod
 from . import achats
 from ..config import load
 
@@ -231,12 +231,14 @@ def build(cur: dict, scen: dict[str, dict], path: Path, alt: tuple[dict, dict[st
     payload["achats"] = None if qt is None else achats.compute(cur, u, qt)
     payload["meta"]["mode"] = cur.get("mode", "B")
     payload["modes"] = {payload["meta"]["mode"]: {"scenarios": payload["scenarios"], "achats": payload["achats"],
-                                                  "mc": montecarlo.run(cur, cfg, _entry_costs(payload["achats"]))}}
+                                                  "mc": montecarlo.run(cur, cfg, _entry_costs(payload["achats"])),
+                                                  "beta": beta.run(cur, cfg)}}
     if alt is not None:
         ca, sa = alt
         ach = None if qt is None else achats.compute(ca, u, qt)
         payload["modes"][ca["mode"]] = {"scenarios": [_scenario(q, sa[q], u, cfg) for q in QUADS], "achats": ach,
-                                        "mc": montecarlo.run(ca, cfg, _entry_costs(ach))}
+                                        "mc": montecarlo.run(ca, cfg, _entry_costs(ach)), "beta": beta.run(ca, cfg)}
+    payload["backtest"] = backtest.run(cfg, cur["month"])
     if "quadrant" not in hist.columns:
         from ..regime import quadrant
         payload["regime"]["history"] = [[str(i), QUAD[quadrant(int(x["s_energie"]), int(x["s_monnaie"]))[0]][0],

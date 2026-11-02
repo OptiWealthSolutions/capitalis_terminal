@@ -80,10 +80,11 @@ Les cinq principes qui guident tout le reste :
 
 | Bloc | Poids | Contenu | Pilotage |
 | --- | --- | --- | --- |
-| **Base** | 70 % | 1/3 croissance (dont ≥ 20 % énergie), 1/3 cash, 1/3 antifragile | Poids fixes ; antifragile = or OU obligations selon §3 ; bandes §9 |
+| **Base** | 70 % | 40 % croissance (dont ≥ 20 % énergie), 30 % cash, 30 % antifragile (1/3 chacun avant le 2026-11-02) | Poids fixes ; antifragile = or OU obligations selon §3 ; bandes §9 |
 | **Satellites** | 30 % (max 40 %) | 0 à 3 poches actives selon le quadrant | §4.3, §5-8 |
 
 **R1** — La base pèse au moins 60 % et n'est modifiée que par ses propres règles.
+*Amendement 2026-11-02 :* croissance 40 %, cash 30 %, antifragile 30 % (au lieu de 1/3 chacun). Balayage 15-75 % de croissance, reste partagé à parts égales : Sharpe maximal à 40 % sur 1972-2026 (0,725 contre 0,707 à 1/3), plateau 30-45 % ; 2015-2026 après impôts 1,021 (max 1,026 à 1/3). Coût : 2008 réel −16 % au lieu de −12 %.
 **R2** — Les satellites ne dépassent jamais 40 % (au-delà, la pire chute sort du budget, §10).
 **R3** — Au moins 20 % du rôle « croissance » est investi en producteurs d'énergie (l'énergie ne pèse plus que ~4 % du S&P 500, contre 30 % en 1980).
 
@@ -269,7 +270,7 @@ Sur les classes d'actifs, aucune méthode statistique n'a battu les poids égaux
 | Niveau | Méthode |
 | --- | --- |
 | Base / satellites | Poids fixes 70 / 30 |
-| Dans la base | 1/3 – 1/3 – 1/3 + R4 |
+| Dans la base | 40 – 30 – 30 + R4 |
 | Entre les poches satellites | Selon le quadrant (§4.3) |
 | Dans une poche satellite | **HRP** sur 36 mois de rendements, covariance avec rétrécissement de Ledoit-Wolf ; repli : inverse de la volatilité |
 
@@ -389,6 +390,8 @@ Le backtest doit respecter :
 6. **Robustesse** : chaque fenêtre de moyenne mobile testée à plusieurs valeurs (ex. 36, 60, 84, 120 mois) ; on garde une valeur au milieu d'un plateau de résultats.
 7. **Épisodes de stress** obligatoires dans le rapport : 1973-74, 2000-02, 2008, 2013 (krach de l'or), mars 2020, 2022.
 8. **Prix de fin de mois** (pas de moyennes mensuelles) pour toutes les règles de tendance.
+
+**Mise en œuvre (2026-11-02)** : `socle/backtest.py`, base seule en mode A, 2015-01 → dernier mois clos, onglet « Bêta et backtest » du tableau de bord. Régime recalculé chaque fin de mois sur les seules clôtures connues (or prolongé avant GLD par la série de recherche), poids appliqués au mois suivant ; croissance = indices (IWDA, XDW0) faute de capitalisations historiques sans biais ; bande R21, frais 0,1 %, variante flat tax (prix moyen pondéré, report des moins-values) ; placebo signal inversé ; comparaison base sans régime, MSCI World, 60/40. Pas encore couverts : satellites, 1972-2014 en ETF réels, épisodes 1973-74 / 2000-02 / 2008 (fenêtre 2015-2026).
 
 Critères d'acceptation de la version 1 :
 

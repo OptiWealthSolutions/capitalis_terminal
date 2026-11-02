@@ -114,6 +114,37 @@ padding:8px 10px;font-size:12.5px;box-shadow:0 6px 24px rgba(0,0,0,.16);opacity:
 <p class="note" id="mcNote"></p>
 </section>
 
+<section class="tab" id="t-bt">
+<h3 style="margin-top:0">Bêta face au MSCI World en euros (portefeuille cible du jour)</h3>
+<div class="tiles" id="btaTiles"></div>
+<div class="tw"><table id="btaTable"></table></div>
+<details style="margin-top:8px"><summary style="display:block;color:var(--accent);font-size:12.5px">Bêta par ligne</summary><div class="tw scroll"><table id="btaLines"></table></div></details>
+<p class="note" id="btaNote"></p>
+<h3>Backtest point-in-time de la base (sans satellites), mode A</h3>
+<div class="tiles" id="btTiles"></div>
+<div class="card" style="margin:0 0 14px"><div class="ctl" id="btLeg" style="margin:0 0 6px"></div><div id="btChart"></div>
+<p class="note" style="margin-top:4px">Valeur de 10 000 € investis fin décembre 2014. Bandeaux : antifragile détenu le mois (or ou obligations, R4) puis quadrant. Survoler pour les valeurs.</p></div>
+<div class="two"><div class="card"><h2>Composition de la stratégie mois par mois</h2><div id="btW" style="margin-top:8px"></div><div class="ctl" id="btWLeg" style="margin:6px 0 0"></div></div>
+<div class="card"><h2>Bêta glissant 36 mois de la stratégie</h2><div id="btBeta" style="margin-top:8px"></div></div></div>
+<h3>Indicateurs</h3><div class="tw"><table id="btTable"></table></div>
+<div class="two"><div><h3>Rendements par année civile</h3><div class="tw"><table id="btYears"></table></div></div>
+<div><h3>Contribution des poches (avant impôts)</h3><div class="tw"><table id="btContrib"></table></div>
+<h3>Rééquilibrages de la stratégie</h3><div class="tw scroll" style="max-height:340px"><table id="btEvents"></table></div></div></div>
+<p class="note" id="btNote"></p>
+<div id="gtWrap">
+<h3>Test : faut-il augmenter la part de la croissance dans la base ?</h3>
+<p class="note" style="margin:0 0 10px" id="gtLead"></p>
+<div class="tiles" id="gtTiles"></div>
+<div class="card" style="margin:0 0 14px"><h2>Sharpe selon la part de croissance (preuve du choix)</h2><div id="gtSharpe" style="margin-top:8px"></div><div class="ctl" id="gtSharpeLeg" style="margin:6px 0 0"></div><p class="note" style="margin-top:4px">Sharpe = rendement au-delà du monétaire / volatilité. Gros point : maximum de chaque courbe. Le sommet est plat entre 30 et 45 % : les écarts y sont du même ordre que le bruit statistique ; 40 % est le maximum sur la fenêtre longue, la seule qui contient des crises.</p></div>
+<div class="two"><div class="card"><h2>1972-2026 : rendement réel contre pire chute</h2><div id="gtScatL" style="margin-top:8px"></div></div>
+<div class="card"><h2>2015-2026 (ETF réels, après impôts) : rendement contre pire chute</h2><div id="gtScatR" style="margin-top:8px"></div></div></div>
+<div class="card" style="margin:14px 0"><h2>Pertes réelles pendant les crises (1972-2026)</h2><div id="gtEp" style="margin-top:8px"></div><div class="ctl" id="gtEpLeg" style="margin:6px 0 0"></div></div>
+<div class="card" style="margin:0 0 14px"><h2>Valeur réelle de 1 € investi en 1972 (échelle logarithmique)</h2><div id="gtLong" style="margin-top:8px"></div><div class="ctl" id="gtLongLeg" style="margin:6px 0 0"></div></div>
+<h3>Indicateurs par part de croissance</h3><div class="tw"><table id="gtTable"></table></div>
+<h3>Rendements annuels 2015-2026 par part de croissance (après impôts)</h3><div class="tw"><table id="gtYears"></table></div>
+<p class="note" id="gtNote"></p></div>
+</section>
+
 <section class="tab" id="t-risk">
 <div class="tw"><table id="riskTable"></table></div>
 <p class="note">Rétro-calcul mensuel en euros (taux BCE) des portefeuilles cibles d'aujourd'hui tenus à poids fixes d'octobre 2018 à octobre 2026, cash à 0 %. Les titres choisis aujourd'hui sont appliqués au passé : les rendements moyens sont flattés (biais de sélection) ; la VaR et les pertes en stress sont des ordres de grandeur, pas des garanties. VaR 95 % à 1 mois : perte dépassée un mois sur vingt. CVaR : perte moyenne au-delà de ce seuil. VaR 1 an paramétrique : loi normale sur rendement et volatilité annualisés.</p>
@@ -172,7 +203,7 @@ const tiles=[['Quadrant',CUR.title,CUR.signals],[MODE==='A'?'Investi (hors tampo
  ['Prochaine décision','1er jour ouvré','du mois suivant (R5)']];
 $('#tiles').innerHTML=tiles.map(([k,v,s])=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
 // ---- onglets
-const TABS=[['t-buy','Achats du jour'],['t-rep','Répartition'],['t-mc','Projections'],['t-risk','Risque et VaR'],['t-ord','Ordres par compte'],['t-data','Données'],['t-rules','Règles']];
+const TABS=[['t-buy','Achats du jour'],['t-rep','Répartition'],['t-mc','Projections'],['t-bt','Bêta et backtest'],['t-risk','Risque et VaR'],['t-ord','Ordres par compte'],['t-data','Données'],['t-rules','Règles']];
 $('#nav').innerHTML=TABS.map(([id,l],i)=>`<button role="tab" data-t="${id}" aria-selected="${i===0}">${l}</button>`).join('');
 function show(id){document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id===id));
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===id));try{localStorage.setItem('sr-tab',id)}catch(e){}}
@@ -322,6 +353,197 @@ $('#buyNote').innerHTML=`<b>R13 (décision du 2026-11-02) :</b> la base n'a pas 
 })();
 // ---- règles
 table($('#rulesTable'),[{k:'id',l:'Règle'},{k:'grp',l:'Module'},{k:'txt',l:'Contenu'},{k:'st',l:'État actuel',f:x=>/déclenché$|non codé|à écrire/.test(x)&&!/non déclenché/.test(x)?`<span class="wa">${esc(x)}</span>`:esc(x)}],D.rules);
+// ---- bêta et backtest
+(function(){const B=(D.modes&&D.modes[MODE]&&D.modes[MODE].beta)||null,T=D.backtest||null;
+ if(!B&&!T){document.querySelector('[data-t="t-bt"]').remove();document.getElementById('t-bt').remove();return}
+ const tile=([k,v,s])=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+ const tip=$('#tip');const tipAt=(e,h)=>{tip.innerHTML=h;tip.style.opacity=1;const r=tip.getBoundingClientRect();let x=e.clientX+14,y=e.clientY+14;if(x+r.width>innerWidth-8)x=e.clientX-r.width-14;if(y+r.height>innerHeight-8)y=e.clientY-r.height-14;tip.style.left=x+'px';tip.style.top=y+'px'};
+ const tipOff=()=>{tip.style.opacity=0};addEventListener('scroll',tipOff,{passive:true});
+ if(B){const p=B.portfolio,f=p.full,s=p.short;
+  $('#btaTiles').innerHTML=[['Bêta du portefeuille',N(f.beta),`${B.start} → ${B.end} (${B.months} mois)`],
+   [`Bêta ${B.window_short} derniers mois`,N(s.beta),`corrélation ${N(s.corr)}`],
+   ['Bêta en marché baissier',N(f.beta_down),'mois où le MSCI World baisse'],
+   ['Corrélation au marché',N(f.corr),`volatilité du portefeuille ${P(f.vol)}`],
+   ['Lecture','×'+N(f.beta),`MSCI World −10 % → portefeuille ≈ ${P(-0.1*f.beta)}`]].map(tile).join('');
+  const rows=B.pockets.map(x=>({l:x.label,w:x.weight,b:x.full.beta,c:x.full_contrib,bs:x.short.beta,cs:x.short_contrib,bd:x.full.beta_down,co:x.full.corr,v:x.full.vol}));
+  const tot={l:'Portefeuille',w:p.weight+(1-p.weight),b:f.beta,c:f.beta,bs:s.beta,cs:s.beta,bd:f.beta_down,co:f.corr,v:f.vol};
+  const row=(x,b)=>`<tr${b?' style="font-weight:600"':''}><td>${esc(x.l)}</td><td class="num">${P(x.w)}</td><td class="num">${N(x.b)}</td><td class="num">${N(x.c,3)}</td><td class="num">${N(x.bs)}</td><td class="num">${N(x.cs,3)}</td><td class="num">${N(x.bd)}</td><td class="num">${N(x.co)}</td><td class="num">${P(x.v)}</td></tr>`;
+  $('#btaTable').innerHTML=`<thead><tr><th>Poche</th><th class="num">Poids</th><th class="num">Bêta (${B.months} mois)</th><th class="num">Contribution</th><th class="num">Bêta ${B.window_short} mois</th><th class="num">Contribution ${B.window_short} m</th><th class="num">Bêta baissier</th><th class="num">Corrélation</th><th class="num">Volatilité</th></tr></thead><tbody>`+rows.map(x=>row(x)).join('')+row(tot,1)+'</tbody>';
+  table($('#btaLines'),[{k:'symbol',l:'Titre'},{k:'pocket',l:'Poche'},{k:'weight',l:'Poids',num:1,f:x=>P(x,2)},{k:'beta',l:'Bêta',num:1,f:x=>N(x)},{k:'corr',l:'Corrélation',num:1,f:x=>N(x)},{k:'vol',l:'Volatilité',num:1,f:x=>P(x)}],B.lines);
+  $('#btaNote').innerHTML=`<b>Méthode :</b> rendements mensuels en euros des lignes d'aujourd'hui (${B.start} → ${B.end}) contre ${B.bench_name}. Bêta d'une poche = bêta de son rendement interne ; contribution = poids × bêta ; la somme des contributions donne le bêta du portefeuille (tampon de cash : 0). Bêta baissier : mêmes calculs sur les seuls mois de baisse du marché. Un bêta de ${N(f.beta)} veut dire qu'en moyenne le portefeuille bouge de ${N(f.beta)} % quand le MSCI World bouge de 1 % ; la corrélation (${N(f.corr)}) dit à quel point ce lien est régulier. Or et monétaire ont un bêta proche de 0 : ils ne suivent pas les actions, sans les compenser pour autant (l'or n'est pas systématiquement à la hausse quand les actions baissent). Les titres d'aujourd'hui sont appliqués au passé : la sensibilité est fiable, pas la performance.`}
+ if(!T)return;
+ const Mx=T.metrics,K=['strategie_net','strategie','statique','placebo','monde','6040'];
+ const COL={strategie_net:'var(--accent)',strategie:'var(--accent)',statique:'var(--gave)',placebo:'var(--bad)',monde:'var(--muted)','6040':'var(--sat)'};
+ const DASH={strategie:'5 4',placebo:'2 3'};let vis=new Set(K.filter(k=>k!=='placebo'));try{const v=JSON.parse(localStorage.getItem('sr-bt-vis')||'null');if(v)vis=new Set(v)}catch(e){}
+ const st=Mx.strategie_net,sb=Mx.monde;
+ $('#btTiles').innerHTML=[['Rendement annualisé après impôts',P(st.cagr),`avant impôts ${P(Mx.strategie.cagr)} · MSCI World ${P(sb.cagr)}`],
+  ['Volatilité',P(st.vol),`MSCI World ${P(sb.vol)}`],['Pire chute',P(st.mdd),`creux ${st.mdd_date} · MSCI World ${P(sb.mdd)}`],
+  ['Pire 12 mois glissants',P(st.worst_12m),`fin ${st.worst_12m_end} · MSCI World ${P(sb.worst_12m)}`],
+  ['Bêta (backtest)',N(st.beta),`corrélation ${N(st.corr)}`],
+  ['10 000 € fin 2014',E(10000*(1+st.total)),`net d'impôts sur ventes · si tout est vendu : ${E(10000*st.final_liquidation)}`]].map(tile).join('');
+ const L=T.labels,mo=T.months_idx,n=mo.length;
+ // graphique principal
+ function chart(){
+  $('#btLeg').innerHTML=K.map(k=>`<button class="chip" data-k="${k}" style="cursor:pointer;padding:4px 10px;opacity:${vis.has(k)?1:.45}"><svg width="18" height="8" style="vertical-align:middle;margin-right:6px"><line x1="0" x2="18" y1="4" y2="4" stroke="${COL[k]}" stroke-width="2" ${DASH[k]?`stroke-dasharray="${DASH[k]}"`:''}/></svg>${esc(L[k])}</button>`).join(' ');
+  const W=820,H=300,pl=64,pr=16,pt=12,pb=24,sh=12,gap=4,HT=H+2*(sh+gap)+16;
+  const ser=K.filter(k=>vis.has(k)).map(k=>[k,[1,...T.series[k]]]);
+  const all=ser.flatMap(([,v])=>v),stp=5000;const lo=Math.floor(Math.min(1,...all)*10000/stp)*stp,hi=Math.ceil(Math.max(...all)*10000/stp)*stp;
+  const x=i=>pl+i/n*(W-pl-pr),y=v=>pt+(hi-v)/(hi-lo||1)*(H-pt-pb);
+  const tk=[];for(let v=lo;v<=hi;v+=stp)tk.push(v);
+  const yrs=[];mo.forEach((m,i)=>{if(m.endsWith('-12'))yrs.push([i+1,+m.slice(0,4)+1])});
+  const QC={boom_deflation:'var(--growth)',boom_inflation:'var(--energy)',bust_inflation:'var(--bad)',bust_deflation:'var(--gave)'};
+  const QF={boom_deflation:'Boom déflationniste',boom_inflation:'Boom inflationniste',bust_inflation:'Bust inflationniste',bust_deflation:'Bust déflationniste'};
+  const reg=T.regime;const y1=H+gap,y2=H+2*gap+sh;
+  $('#btChart').innerHTML=`<svg viewBox="0 0 ${W} ${HT}" width="100%" role="img" aria-label="Valeur de 10 000 euros">
+   ${tk.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${Math.round(v).toLocaleString('fr-FR')}</text>`).join('')}
+   <line x1="${pl}" x2="${W-pr}" y1="${y(10000)}" y2="${y(10000)}" stroke="var(--axis)" stroke-dasharray="4 4"/>
+   ${yrs.filter((_,j)=>j%2===0).map(([i,yy])=>`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--muted)">${yy}</text>`).join('')}
+   ${ser.map(([k,v])=>`<path d="M${v.map((a,i)=>`${x(i)},${y(a*10000)}`).join('L')}" fill="none" stroke="${COL[k]}" stroke-width="${k==='strategie_net'?2.5:1.75}" ${DASH[k]?`stroke-dasharray="${DASH[k]}"`:''} stroke-linejoin="round"/>`).join('')}
+   ${reg.slice(0,n).map((r,i)=>`<rect x="${x(i)}" y="${y1}" width="${Math.max(x(i+1)-x(i)-.5,.5)}" height="${sh}" fill="${r[3]<0?'var(--gold)':'var(--gave)'}"/><rect x="${x(i)}" y="${y2}" width="${Math.max(x(i+1)-x(i)-.5,.5)}" height="${sh}" fill="${QC[r[1]]}" opacity=".8"/>`).join('')}
+   <text x="${pl-6}" y="${y1+10}" text-anchor="end" font-size="10.5" fill="var(--muted)">antifragile</text><text x="${pl-6}" y="${y2+10}" text-anchor="end" font-size="10.5" fill="var(--muted)">quadrant</text>
+   <line id="btX" x1="0" x2="0" y1="${pt}" y2="${y2+sh}" stroke="var(--axis)" opacity="0"/>
+   <rect id="btHit" x="${pl}" y="0" width="${W-pl-pr}" height="${HT}" fill="transparent"/></svg>
+   <div class="ctl" style="margin:6px 0 0;font-size:11.5px;color:var(--ink2)"><span><span class="sw" style="display:inline-block;background:var(--gold);vertical-align:-1px"></span> or</span><span><span class="sw" style="display:inline-block;background:var(--gave);vertical-align:-1px"></span> obligations</span>${Object.entries(QF).map(([q,t])=>`<span><span class="sw" style="display:inline-block;background:${QC[q]};opacity:.8;vertical-align:-1px"></span> ${t}</span>`).join('')}</div>`;
+  const svg=$('#btChart svg'),hit=$('#btHit'),xl=$('#btX');
+  hit.addEventListener('mousemove',e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;const i=Math.max(0,Math.min(n,Math.round((px-pl)/(W-pl-pr)*n)));
+   xl.setAttribute('x1',x(i));xl.setAttribute('x2',x(i));xl.setAttribute('opacity',1);
+   const m=i===0?'2014-12':mo[i-1],rg=reg[Math.min(i,reg.length-1)];
+   tipAt(e,`<b>${m}</b>`+ser.map(([k,v])=>`<span style="color:${COL[k]}">■</span> ${esc(L[k])} : <span style="font-weight:600;color:var(--ink)">${E(v[i]*10000)}</span>`).join('<br>')+`<br><span>Détenu : ${(i===0?reg[0]:reg[i-1])[3]<0?'or':'obligations'} · quadrant ${QF[(i===0?reg[0]:reg[i-1])[1]]}</span>`)});
+  hit.addEventListener('mouseleave',()=>{xl.setAttribute('opacity',0);tipOff()});
+ }
+ $('#btLeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;vis.has(k)?vis.size>1&&vis.delete(k):vis.add(k);try{localStorage.setItem('sr-bt-vis',JSON.stringify([...vis]))}catch(x){}chart()});
+ chart();
+ // composition empilée
+ (function(){const S=T.sleeves,C={world:'var(--growth)',energy:'var(--energy)',gold:'var(--gold)',bonds:'var(--gave)',mmf:'var(--cash)',buffer:'var(--axis)'};
+  const W=520,H=220,pl=40,pr=8,pt=8,pb=22,w=T.weights,x=i=>pl+i/(n-1)*(W-pl-pr),y=v=>pt+(1-v)*(H-pt-pb);
+  let acc=w.map(()=>0);const paths=S.map((s,j)=>{const lo=acc.slice();acc=acc.map((a,i)=>a+w[i][j]);const hi=acc.slice();
+   return `<path d="M${hi.map((v,i)=>`${x(i)},${y(v)}`).join('L')}L${lo.map((v,i)=>[i,v]).reverse().map(([i,v])=>`${x(i)},${y(v)}`).join('L')}Z" fill="${C[s]}" stroke="var(--surface)" stroke-width=".5"><title>${T.sleeve_fr[s]}</title></path>`});
+  const yrs=[];mo.forEach((m,i)=>{if(m.endsWith('-01')&&(+m.slice(0,4))%2===1)yrs.push([i,m.slice(0,4)])});
+  $('#btW').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Composition">${paths.join('')}
+   ${[0,.25,.5,.75,1].map(v=>`<text x="${pl-5}" y="${y(v)+4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${v*100} %</text>`).join('')}
+   ${yrs.map(([i,t])=>`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${t}</text>`).join('')}</svg>`;
+  $('#btWLeg').innerHTML=S.map(s=>`<span style="font-size:11.5px;color:var(--ink2)"><span class="sw" style="display:inline-block;background:${C[s]};vertical-align:-1px"></span> ${T.sleeve_fr[s]}</span>`).join('');
+ })();
+ // bêta glissant
+ (function(){const b=T.rolling_beta,W=520,H=220,pl=40,pr=8,pt=8,pb=22;const v=b.filter(x=>x!=null);const hi=Math.max(1,...v),lo=Math.min(0,...v);
+  const x=i=>pl+i/(n-1)*(W-pl-pr),y=q=>pt+(hi-q)/(hi-lo)*(H-pt-pb);const d=b.map((q,i)=>q==null?null:`${x(i)},${y(q)}`);
+  const first=d.findIndex(z=>z);const tk=[lo,(lo+hi)/2,hi];const yrs=[];mo.forEach((m,i)=>{if(m.endsWith('-01')&&(+m.slice(0,4))%2===1)yrs.push([i,m.slice(0,4)])});
+  $('#btBeta').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Bêta glissant">
+   ${tk.map(q=>`<line x1="${pl}" x2="${W-pr}" y1="${y(q)}" y2="${y(q)}" stroke="var(--line)"/><text x="${pl-5}" y="${y(q)+4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${N(q,1)}</text>`).join('')}
+   <path d="M${d.slice(first).join('L')}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+   ${yrs.map(([i,t])=>`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${t}</text>`).join('')}
+   ${b.map((q,i)=>q==null?'':`<rect x="${x(i)-2}" y="${pt}" width="4" height="${H-pt-pb}" fill="transparent"><title>${mo[i]} : bêta 36 mois ${N(q)}</title></rect>`).join('')}</svg>
+   <p class="note" style="margin-top:2px">Bêta 1 = MSCI World. Calculé dès 36 mois d'historique (${mo[first]}).</p>`;
+ })();
+ // indicateurs
+ const IR=[['Rendement annualisé','cagr',P],['Gain total','total',P],['Volatilité annuelle','vol',P],['Sharpe (vs monétaire)','sharpe',x=>N(x)],
+  ['Pire chute','mdd',P],['Date du creux','mdd_date',x=>x],['Pire 12 mois glissants','worst_12m',P],['Meilleur 12 mois glissants','best_12m',P],
+  ['Pire mois','worst_month',P],['Calmar (rendement / pire chute)','calmar',x=>N(x)],['Bêta (MSCI World)','beta',x=>N(x)],['Corrélation','corr',x=>N(x)],
+  ['Mois positifs','pos_months',x=>P(x,0)],['Rééquilibrages','n_rebal',x=>x],['Frais cumulés (% du départ)','costs',x=>P(x,2)],
+  ['Impôts payés (% du départ)','taxes',x=>P(x,1)],['Valeur si tout est vendu (10 000 €)','final_liquidation',x=>E(10000*x)]];
+ $('#btTable').innerHTML=`<thead><tr><th>${T.start} → ${T.end} (${T.months} mois)</th>${K.map(k=>`<th class="num" style="white-space:normal;min-width:110px">${esc(L[k])}</th>`).join('')}</tr></thead><tbody>`+
+  IR.map(([l,f,g])=>`<tr><td>${l}</td>${K.map(k=>`<td class="num"${k==='strategie_net'?' style="font-weight:600"':''}>${g(Mx[k][f])}</td>`).join('')}</tr>`).join('')+'</tbody>';
+ const best=r=>Math.max(...K.map(k=>r[k]));
+ $('#btYears').innerHTML=`<thead><tr><th>Année</th>${K.map(k=>`<th class="num" style="white-space:normal;min-width:84px">${esc(L[k]).replace(', ','<br>')}</th>`).join('')}</tr></thead><tbody>`+
+  T.annual.map(r=>`<tr><td>${r.year}${r.months<12?` <span class="n">(${r.months} mois)</span>`:''}</td>${K.map(k=>`<td class="num ${r[k]<0?'ko':''}"${r[k]===best(r)?' style="font-weight:600"':''}>${P(r[k])}</td>`).join('')}</tr>`).join('')+'</tbody>';
+ $('#btContrib').innerHTML=`<thead><tr><th>Poche</th><th class="num">Rendement annualisé de l'instrument</th><th class="num">Contribution cumulée (points)</th></tr></thead><tbody>`+
+  T.sleeves.map(s=>`<tr><td>${T.sleeve_fr[s]}</td><td class="num">${P(T.sleeve_cagr[s])}</td><td class="num">${N(100*T.contrib[s],1)}</td></tr>`).join('')+'</tbody>';
+ const SF=T.sleeve_fr;
+ $('#btEvents').innerHTML=`<thead><tr><th>Fin de mois</th><th>Motif</th><th class="num">Rotation</th><th class="num">Frais</th><th>Détail</th></tr></thead><tbody>`+
+  T.events.map(e=>{const ch=T.sleeves.filter(s=>Math.abs(e.to[s]-e.from[s])>0.01).map(s=>`${SF[s].split(' (')[0]} ${P(e.from[s],0)}→${P(e.to[s],0)}`).join(' · ');
+   return `<tr><td>${e.month}</td><td>${e.reason==='régime'?'<span class="wa">changement d\'antifragile (R5)</span>':'bande ±20 % (R21)'}</td><td class="num">${P(e.turnover)}</td><td class="num">${P(e.cost,2)}</td><td class="nm" style="max-width:none;white-space:normal">${ch}</td></tr>`}).join('')+'</tbody>';
+ const sw=T.switches.map(s=>`${s.month} (${s.from==='gold'?'or':'obligations'} → ${s.to==='gold'?'or':'obligations'})`).join(', ');
+ $('#btNote').innerHTML=`<b>Point-in-time :</b> chaque fin de mois, le régime est recalculé avec les seules clôtures connues ce jour-là (S&P 500 / WTI, rendement total 10 ans / or, moyenne mobile 84 mois) ; les poids s'appliquent au mois suivant (R5). Aucune donnée future, aucun titre choisi a posteriori : la croissance est représentée par l'indice (IWDA, énergie XDW0), pas par le panier d'actions d'aujourd'hui.<br>
+<b>Règles simulées :</b> base ramenée à 100 % : croissance ${P(T.growth_test?T.growth_test.current:1/3,0)} (80 % monde, 20 % énergie, R3), le reste à parts égales entre cash (tampon de 5 % non rémunéré + fonds monétaire) et antifragile : or si S_monnaie = −1, obligations d'État 7-10 ans si +1 (R4). En mode A, le quadrant ne modifie la base que par S_monnaie ; S_énergie ne joue que sur les satellites, exclus ici. Rééquilibrage immédiat au changement d'antifragile, sinon quand une poche s'écarte de plus de 20 % de sa cible. Frais 0,10 % du montant échangé. Fiscalité CTO : prix moyen pondéré, flat tax 30 % sur les plus-values réalisées nettes de l'année, moins-values reportées ; la ligne « si tout est vendu » paie aussi l'impôt sur les plus-values latentes.<br>
+<b>Changements d'antifragile :</b> ${sw||'aucun'} ; or détenu ${P(T.time_in.gold,0)} du temps, obligations ${P(T.time_in.bonds,0)}. Changements rapprochés = ratio monnaie collé à sa moyenne mobile : chaque aller-retour coûte des frais et de l'impôt sur les ventes.<br>
+<b>Instruments :</b> ETF capitalisants en euros (clôtures mensuelles IBKR) : IWDA, XDW0 (avant avril 2016 : ${T.info.energy_proxy_months} mois reconstitués avec XOM, CVX, COP, EOG, SLB à parts égales, rendement total), GLD converti en euros (4GLD n'a pas d'historique IBKR exploitable ; frais 0,40 %/an inclus, donc légèrement pénalisant), X710 (même indice qu'IBGM, mais capitalisant), XEON. Change BCE (décembre 2014 : IBKR).<br>
+<b>Limites :</b> 2015-2026 n'a connu ni bust déflationniste ni krach long (2008, 2000-2002) ; la règle (fenêtre 84 mois) a été choisie sur 1972-2026, ce qui inclut cette période (léger biais d'ajustement). Comparer avec « base sans régime » et avec le placebo (même règle, signal inversé) pour isoler l'apport du signal : il n'est crédible que si le placebo fait nettement moins bien. La stratégie reste loin derrière le MSCI World en rendement brut (actions = ${P(T.growth_test?T.growth_test.current:1/3,0)} de la base), avec environ deux fois moins de volatilité et une pire chute de ${P(st.mdd)} contre ${P(sb.mdd)}. Pas un conseil en investissement.`;
+})();
+// ---- test de la part croissance
+(function(){const T=D.backtest,G=T&&T.growth_test;if(!G){const w=document.getElementById('gtWrap');if(w)w.remove();return}
+ const Lv=G.long.variants,Rv=G.recent,keys=Object.keys(Lv).filter(k=>Lv[k].series).sort((a,b)=>+a-+b),rk=Object.keys(Rv).filter(k=>Rv[k].shown).sort((a,b)=>+a-+b);
+ const near=(k,v)=>Math.abs(+k-v)<1e-3;
+ const lab=k=>+k===1?'100 % actions':P(+k,0).replace(',0','')+(near(k,G.current)?' (retenu)':near(k,1/3)?' (ancien)':'');
+ const SH=[45,60,74,87,100];const col=k=>+k===1?'var(--muted)':`color-mix(in srgb,var(--accent) ${SH[rk.indexOf(k)]??100}%,var(--surface))`;
+ const tile=([k,v,s])=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+ const cur=keys.find(k=>near(k,G.current))||keys[0],old=keys.find(k=>near(k,1/3))||keys[0];const a=Lv[old],b=Lv[cur];
+ const tr=`${P(+old,0)} → ${P(+cur,0)}`;
+ const sat=0.3,bw=0.7;
+ $('#gtLead').innerHTML=`Le reste de la base est partagé à parts égales entre cash (dont 5 % de tampon) et antifragile (or ou obligations selon S_monnaie). Mêmes règles que plus haut. Deux preuves : la décennie 2015-2026 en ETF réels (marché haussier, flatteuse pour les actions) et 1972-2026 en séries longues, qui contient 1973-74, 2000-02 et 2008.`;
+ $('#gtTiles').innerHTML=[['Sharpe 1972-2026',`${N(a.sharpe,3)} → ${N(b.sharpe,3)}`,`croissance ${tr} (maximum du balayage)`],['Gain réel 1972-2026',`+${N(100*(b.cagr_real-a.cagr_real),2)} pt/an`,`${P(a.cagr_real,2)} → ${P(b.cagr_real,2)} réel par an`],
+  ['Perte réelle en 2008',`${P(a.episodes['2008'],0)} → ${P(b.episodes['2008'],0)}`,`croissance ${tr}`],
+  ['Perte réelle 2000-2002',`${P(a.episodes['2000-02'],0)} → ${P(b.episodes['2000-02'],0)}`,`croissance ${tr}`],
+  ['Pire 10 ans glissants (réel/an)',`${P(a.worst_120m_ann)} → ${P(b.worst_120m_ann)}`,`croissance ${tr}`],
+  ['Probabilité de perte réelle sur 5 ans',`${P(a.p_loss_60m,0)} → ${P(b.p_loss_60m,0)}`,'fenêtres glissantes 1972-2026']].map(tile).join('');
+
+ // Sharpe selon la part de croissance
+ (function(){const gl=Object.keys(Lv).filter(k=>+k<1).sort((x,y)=>+x-+y),gr=Object.keys(Rv).sort((x,y)=>+x-+y);
+  const S=[['1972-2026 (réel, sans frais)',gl.map(k=>[+k,Lv[k].sharpe]),'var(--accent)'],['2015-2026 ETF après impôts',gr.map(k=>[+k,Rv[k].metrics.sharpe]),'var(--gave)']];
+  const W=820,H=260,pl=48,pr=16,pt=12,pb=36,xs=S.flatMap(s=>s[1].map(p=>p[0])),ys=S.flatMap(s=>s[1].map(p=>p[1]));
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.floor(Math.min(...ys)*20)/20,y1=Math.ceil(Math.max(...ys)*20)/20;
+  const X=v=>pl+(v-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(y1-v)/(y1-y0)*(H-pt-pb);const yt=[];for(let v=y0;v<=y1+1e-9;v+=0.05)yt.push(v);
+  const best=S.map(([,p])=>p.reduce((m,q)=>q[1]>m[1]?q:m));
+  $('#gtSharpe').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Sharpe selon la part de croissance">
+   ${yt.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${N(v)}</text>`).join('')}
+   ${xs.filter((v,i,a)=>a.indexOf(v)===i&&Math.round(v*100)%10===0).map(v=>`<text x="${X(v)}" y="${H-20}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${P(v,0)}</text>`).join('')}
+   <text x="${(pl+W-pr)/2}" y="${H-4}" text-anchor="middle" font-size="11" fill="var(--ink2)">Part de croissance dans la base</text>
+   <line x1="${X(G.current)}" x2="${X(G.current)}" y1="${pt}" y2="${H-pb}" stroke="var(--axis)" stroke-dasharray="4 4"/><text x="${X(G.current)+5}" y="${pt+10}" font-size="11" fill="var(--ink2)">retenu ${P(G.current,0)}</text>
+   ${S.map(([l,p,c],j)=>`<path d="M${p.map(q=>`${X(q[0])},${Y(q[1])}`).join('L')}" fill="none" stroke="${c}" stroke-width="2"/>`+p.map(q=>`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="${q===best[j]?6:3.5}" fill="${c}" stroke="var(--surface)" stroke-width="2"><title>${l} · ${P(q[0],0)} de croissance : Sharpe ${N(q[1],3)}${q===best[j]?' (maximum)':''}</title></circle>`).join('')).join('')}</svg>`;
+  $('#gtSharpeLeg').innerHTML=S.map(([l,p,c],j)=>`<span style="font-size:11.5px;color:var(--ink2)"><span class="sw" style="display:inline-block;background:${c};vertical-align:-1px"></span> ${l} : maximum ${N(best[j][1],3)} à ${P(best[j][0],0)}</span>`).join('');
+ })();
+ function scatter(el,pts,xl,yl){const W=520,H=260,pl=48,pr=16,pt=10,pb=36;const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+  const x0=Math.min(...xs)*1.12,x1=0,sp=Math.max(...ys)-Math.min(...ys),y0=Math.min(...ys)-sp*0.35,y1=Math.max(...ys)+sp*0.35;
+  const X=v=>pl+(v-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(y1-v)/(y1-y0)*(H-pt-pb);
+  const xt=[];for(let k=0;k<=4;k++)xt.push(x0+k*(x1-x0)/4);const yt=[];for(let k=0;k<=4;k++)yt.push(y0+k*(y1-y0)/4);
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${yl} contre ${xl}">
+   ${yt.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${P(v,1)}</text>`).join('')}
+   ${xt.map(v=>`<text x="${X(v)}" y="${H-20}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${P(v,0)}</text>`).join('')}
+   <text x="${(pl+W-pr)/2}" y="${H-4}" text-anchor="middle" font-size="11" fill="var(--ink2)">${xl} (← plus risqué)</text>
+   <path d="M${pts.filter(p=>!p.ref).map(p=>`${X(p.x)},${Y(p.y)}`).join('L')}" fill="none" stroke="var(--axis)" stroke-width="1.5"/>
+   ${pts.map((p,i)=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.cur?7:5.5}" fill="${p.c}" stroke="var(--surface)" stroke-width="2"><title>${p.l} : ${yl} ${P(p.y,2)}, pire chute ${P(p.x)}</title></circle>
+     <text x="${X(p.x)+(i%2&&!p.ref?-9:9)}" y="${Y(p.y)+(i%2&&!p.ref?16:-8)}" text-anchor="${i%2&&!p.ref?'end':'start'}" font-size="11" fill="var(--ink2)">${p.l}</text>`).join('')}
+   </svg><p class="note" style="margin-top:2px">Axe vertical : ${yl}.</p>`}
+ scatter($('#gtScatL'),keys.map(k=>({x:Lv[k].mdd,y:Lv[k].cagr_real,l:lab(k),c:col(k),cur:k===cur,ref:+k===1})),'Pire chute réelle','Rendement réel annualisé');
+ scatter($('#gtScatR'),rk.map(k=>({x:Rv[k].metrics.mdd,y:Rv[k].metrics.cagr,l:lab(k),c:col(k),cur:k===cur})),'Pire chute','Rendement annualisé après impôts');
+ // crises : barres groupées
+ (function(){const E=G.long.episodes,W=820,H=240,pl=48,pr=12,pt=10,pb=26;const lo=Math.min(...keys.flatMap(k=>E.map(e=>Lv[k].episodes[e])))*1.1,hi=Math.max(0.05,...keys.flatMap(k=>E.map(e=>Lv[k].episodes[e])));
+  const Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb),gw=(W-pl-pr)/E.length,bw=Math.min(22,(gw-24)/keys.length-2);
+  const yt=[];for(let v=Math.ceil(lo*10)/10;v<=hi+1e-9;v+=0.1)yt.push(v);
+  $('#gtEp').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Pertes réelles pendant les crises">
+   ${yt.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${Math.abs(v)<1e-9?'var(--axis)':'var(--line)'}"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${P(v,0)}</text>`).join('')}
+   ${E.map((e,i)=>{const x0=pl+i*gw+(gw-keys.length*(bw+2))/2;return keys.map((k,j)=>{const v=Lv[k].episodes[e],y=Y(Math.max(v,0)),h=Math.abs(Y(v)-Y(0));
+     return `<rect x="${x0+j*(bw+2)}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="2" fill="${col(k)}"><title>${e} · ${lab(k)} : ${P(v)}</title></rect>`}).join('')+`<text x="${pl+i*gw+gw/2}" y="${H-8}" text-anchor="middle" font-size="11.5" fill="var(--ink2)">${e}</text>`}).join('')}</svg>`;
+  $('#gtEpLeg').innerHTML=keys.map(k=>`<span style="font-size:11.5px;color:var(--ink2)"><span class="sw" style="display:inline-block;background:${col(k)};vertical-align:-1px"></span> ${lab(k)}</span>`).join('');
+ })();
+ // courbes longues, échelle log
+ (function(){const M=G.long.series_months,W=820,H=280,pl=48,pr=12,pt=10,pb=24;const all=keys.flatMap(k=>Lv[k].series);const lo=Math.log(Math.min(...all)),hi=Math.log(Math.max(...all));
+  const X=i=>pl+i/(M.length-1)*(W-pl-pr),Y=v=>pt+(hi-Math.log(v))/(hi-lo)*(H-pt-pb);
+  const yt=[0.5,1,2,4,8,16,32].filter(v=>Math.log(v)>=lo-0.01&&Math.log(v)<=hi+0.01);
+  const xt=M.map((m,i)=>[m,i]).filter(([m])=>m.endsWith('-01')&&(+m.slice(0,4))%10===0);
+  $('#gtLong').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Valeur réelle depuis 1972">
+   ${yt.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${N(v,v<1?1:0)} €</text>`).join('')}
+   ${xt.map(([m,i])=>`<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${m.slice(0,4)}</text>`).join('')}
+   ${keys.map(k=>`<path d="M${Lv[k].series.map((v,i)=>`${X(i)},${Y(v)}`).join('L')}" fill="none" stroke="${col(k)}" stroke-width="${k===cur?2.5:1.6}" ${+k===1?'stroke-dasharray="5 4"':''}><title>${lab(k)} : ${N(Lv[k].series.at(-1))} € réels en ${M.at(-1)}</title></path>`).join('')}</svg>`;
+  $('#gtLongLeg').innerHTML=keys.map(k=>`<span style="font-size:11.5px;color:var(--ink2)"><span class="sw" style="display:inline-block;background:${col(k)};vertical-align:-1px"></span> ${lab(k)} : ${N(Lv[k].series.at(-1))} €</span>`).join('');
+ })();
+ // tableau
+ const rows=[['Actions dans le portefeuille total (satellites 30 % pleins)',k=>P(bw*(+k)+sat,0)],
+  ['<b>2015-2026 · ETF réels</b>',null],['Rendement annualisé après impôts',k=>Rv[k]?P(Rv[k].metrics.cagr):'–'],['Rendement annualisé avant impôts',k=>Rv[k]?P(Rv[k].metrics.cagr_pre_tax):'–'],
+  ['Volatilité',k=>Rv[k]?P(Rv[k].metrics.vol):'–'],['Pire chute',k=>Rv[k]?P(Rv[k].metrics.mdd):'–'],['Pire 12 mois',k=>Rv[k]?P(Rv[k].metrics.worst_12m):'–'],
+  ['Sharpe',k=>Rv[k]?N(Rv[k].metrics.sharpe,3):'–'],['Bêta',k=>Rv[k]?N(Rv[k].metrics.beta):'–'],
+  ['<b>1972-2026 · réel (inflation déduite)</b>',null],['Sharpe (excès sur T-bill)',k=>N(Lv[k].sharpe,3)],['Rendement réel annualisé',k=>P(Lv[k].cagr_real,2)],['Volatilité',k=>P(Lv[k].vol)],
+  ['Pire chute réelle',k=>`${P(Lv[k].mdd)} <span class="n">${Lv[k].mdd_date}</span>`],['Plus longue période sous le sommet',k=>`${Lv[k].max_underwater_months} mois`],
+  ['Pire 12 mois',k=>P(Lv[k].worst_12m)],['Pire 3 ans (par an)',k=>P(Lv[k].worst_36m_ann)],['Pire 5 ans (par an)',k=>P(Lv[k].worst_60m_ann)],['Pire 10 ans (par an)',k=>P(Lv[k].worst_120m_ann)],
+  ['Probabilité de perte réelle sur 1 an',k=>P(Lv[k].p_loss_12m,0)],['… sur 3 ans',k=>P(Lv[k].p_loss_36m,0)],['… sur 5 ans',k=>P(Lv[k].p_loss_60m,0)],
+  ['5 ans sous le plancher R24 (4,5 % nominal)',k=>P(Lv[k].p_5y_below_floor,0)],
+  ...G.long.episodes.map(e=>[`Crise ${e} (réel)`,k=>`<span class="${Lv[k].episodes[e]<0?'ko':''}">${P(Lv[k].episodes[e])}</span>`])];
+ $('#gtTable').innerHTML=`<thead><tr><th>Part de croissance dans la base</th>${keys.map(k=>`<th class="num"${k===cur?' style="color:var(--ink)"':''}>${lab(k)}</th>`).join('')}</tr></thead><tbody>`+
+  rows.map(([l,f])=>f?`<tr><td>${l}</td>${keys.map(k=>`<td class="num"${k===cur?' style="font-weight:600"':''}>${f(k)}</td>`).join('')}</tr>`:`<tr><td colspan="${keys.length+1}" style="padding-top:12px">${l}</td></tr>`).join('')+'</tbody>';
+ $('#gtYears').innerHTML=`<thead><tr><th>Année</th>${rk.map(k=>`<th class="num">${lab(k)}</th>`).join('')}</tr></thead><tbody>`+
+  G.years.map((y,i)=>`<tr><td>${y}</td>${rk.map(k=>{const v=Rv[k].annual[i];return `<td class="num ${v<0?'ko':''}">${P(v)}</td>`}).join('')}</tr>`).join('')+'</tbody>';
+ $('#gtNote').innerHTML=`<b>1972-2026 :</b> séries de recherche US (S&P 500 dividendes réinvestis, obligation 10 ans à duration constante, or, T-bill, inflation CPI), même signal S_monnaie décalé d'un mois, rééquilibrage mensuel, sans frais ni impôts, croissance = S&P 500 (pas d'énergie séparée). Prix en moyennes mensuelles : creux un peu lissés. Le marché américain a été l'un des meilleurs du siècle : les actions y sont plutôt flattées. La pire chute de la version actuelle (1980-1982) vient de l'or, pas des actions : l'effondrement de l'or après 1980 pèse sur toutes les variantes ; augmenter la croissance ne la réduit pas.<br>
+<b>Lecture :</b> chaque point de croissance en plus rapporte de moins en moins en rendement réel et coûte de plus en plus en crise. Total du portefeuille : la base pèse 70 %, les satellites 30 % sont des actions ; la première ligne du tableau donne la part d'actions totale si les satellites sont investis en entier.`;
+})();
 // ---- projections Monte Carlo
 (function(){const M=(D.modes&&D.modes[MODE]&&D.modes[MODE].mc)||null;if(!M){document.querySelector('[data-t="t-mc"]').remove();document.getElementById('t-mc').remove();return}
  const METH={bootstrap:'Bootstrap historique corrigé (central)',long_terme:'Moyennes long terme 1972-2026',gbm:'GBM + incertitude des paramètres',brut:'Historique brut (biais inclus)'};

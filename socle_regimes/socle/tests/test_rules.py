@@ -359,3 +359,64 @@ def test_montecarlo_gbm_parameter_uncertainty_widens_tails():
     p = montecarlo.gbm_paths(hist, 12, 20000, np.random.default_rng(2))
     w = np.prod(1 + p, axis=1)
     assert np.std(np.log(w)) > 0.03 * np.sqrt(12) * 0.95               # au moins la vol sans incertitude
+
+
+# ---------------------------------------------------------------- bêta et backtest §12
+
+def test_beta_stats_and_zero_for_cash():
+    from socle import beta
+    rng = np.random.default_rng(3)
+    m = pd.Series(rng.normal(0.008, 0.04, 120), index=_months(120))
+    s = beta.stats(0.5 * m + 0.001, m)
+    assert s["beta"] == pytest.approx(0.5) and s["corr"] == pytest.approx(1.0)
+    assert beta.stats(pd.Series(0.001, index=m.index) + 1e-9 * rng.normal(size=120), m)["beta"] == pytest.approx(0, abs=1e-6)
+
+
+def test_backtest_base_weights_r4_mode_a():
+    from socle import backtest
+    wg, wb = (backtest.base_weights(x, CFG) for x in (-1, 1))
+    s = backtest.base_weights(1, CFG, static=True)
+    for w in (wg, wb, s):
+        assert w.sum() == pytest.approx(1.0)
+    a = CFG["architecture"]["base"]["antifragile"] / sum(CFG["architecture"]["base"].values())
+    assert wg["gold"] == pytest.approx(a) and wg["bonds"] == 0                      # S_monnaie −1 : or
+    assert wb["bonds"] == pytest.approx(a) and wb["gold"] == 0                      # +1 : obligations, jamais les deux
+    assert wg["energy"] == pytest.approx(0.2 * (wg["world"] + wg["energy"]))          # R3
+    assert wg["buffer"] == CFG["roles_mode_A"]["cash_buffer"] and s["gold"] == s["bonds"]
+
+
+def test_backtest_point_in_time_switch_applies_next_month():
+    """Décision prise fin M (cible M) : le rendement de M+1 se fait avec les poids décidés fin M."""
+    from socle import backtest
+    idx = _months(4, "2020-01")
+    cfg = {**CFG, "costs": {"commission_and_spread_per_trade": 0.0, "tax_rate_cto_gains": 0.0}}
+    T = pd.DataFrame([backtest.base_weights(-1, CFG), backtest.base_weights(-1, CFG),
+                      backtest.base_weights(1, CFG), backtest.base_weights(1, CFG)], index=idx)
+    R = pd.DataFrame(0.0, index=idx[1:], columns=backtest.SLEEVES)
+    R.loc[idx[2], "gold"] = 0.10            # mois 3 : or +10 % ; la bascule vers les obligations est décidée fin mois 3
+    R.loc[idx[3], "gold"] = -0.50           # mois 4 : l'or s'effondre, mais on n'en détient plus
+    sw = pd.Series([False, False, True, False], index=idx)
+    out = backtest.simulate(T, R, cfg, 0.2, False, sw)
+    v = out["value"]
+    assert v[idx[2]] == pytest.approx(1 + T.iloc[0]["gold"] * 0.10)
+    assert v[idx[3]] == pytest.approx(v[idx[2]])
+    assert [e["reason"] for e in out["events"]] == ["régime"]
+
+
+def test_backtest_tax_on_realized_gains_only():
+    from socle import backtest
+    idx = _months(3, "2021-11")
+    cfg = {**CFG, "costs": {"commission_and_spread_per_trade": 0.0, "tax_rate_cto_gains": 0.30}}
+    w = backtest.base_weights(-1, CFG)
+    T = pd.DataFrame([w, w, w], index=idx)
+    R = pd.DataFrame(0.0, index=idx[1:], columns=backtest.SLEEVES)
+    R.loc[idx[1], "world"] = 0.10           # sous la bande : aucune vente, aucun impôt
+    out = backtest.simulate(T, R, cfg, 0.2, True)
+    assert out["taxes"] == 0 and out["final_liquidation"] < out["value"].iloc[-1]
+
+
+def test_backtest_growth_share_variant():
+    from socle import backtest
+    w = backtest.base_weights(-1, CFG, growth=0.5)
+    assert w.sum() == pytest.approx(1.0) and w["world"] + w["energy"] == pytest.approx(0.5)
+    assert w["gold"] == pytest.approx(0.25) and w["mmf"] + w["buffer"] == pytest.approx(0.25)
