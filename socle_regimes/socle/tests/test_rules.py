@@ -329,3 +329,33 @@ def test_r15_name_cap_skips_diversified_funds():
     assert not any("R15" in b for b in o.blocks)
     o = risk.pretrade(risk.OrderCheck(symbol="X", side="BUY", weight_after=0.40, is_satellite=False), CFG)
     assert any("R15" in b for b in o.blocks)
+
+
+# ---------------------------------------------------------------- Monte Carlo
+
+def test_montecarlo_bootstrap_and_metrics():
+    from socle import montecarlo
+    rng = np.random.default_rng(0)
+    X = np.array([0.01, -0.02, 0.03, 0.0])
+    p = montecarlo.stationary_bootstrap(X, 24, 500, 6, rng)
+    assert p.shape == (500, 24) and set(np.unique(p)) <= set(X)        # mois réels seulement
+    m = montecarlo.metrics(np.full((10, 12), 0.01), [6, 12])
+    assert m["12"]["median"] == pytest.approx(1.01 ** 12 - 1) and m["12"]["p_loss"] == 0
+    assert m["12"]["mdd_median"] == 0
+
+
+def test_montecarlo_recentre_keeps_deviations():
+    from socle import montecarlo
+    R = pd.DataFrame({"A": [0.1, -0.1, 0.3], "B": [0.0, 0.0, 0.0]})
+    out = montecarlo.recentre(R, {"A": 0.01})
+    assert out["A"].mean() == pytest.approx(0.01) and out["A"].std() == pytest.approx(R["A"].std())
+    assert (out["B"] == 0).all()
+
+
+def test_montecarlo_gbm_parameter_uncertainty_widens_tails():
+    from socle import montecarlo
+    rng = np.random.default_rng(1)
+    hist = rng.normal(0.005, 0.03, 60)
+    p = montecarlo.gbm_paths(hist, 12, 20000, np.random.default_rng(2))
+    w = np.prod(1 + p, axis=1)
+    assert np.std(np.log(w)) > 0.03 * np.sqrt(12) * 0.95               # au moins la vol sans incertitude

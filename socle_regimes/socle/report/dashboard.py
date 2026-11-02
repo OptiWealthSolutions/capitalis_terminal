@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .. import data, risk, roles as roles_mod
+from .. import data, montecarlo, risk, roles as roles_mod
 from . import achats
 from ..config import load
 
@@ -185,6 +185,13 @@ def _rules(o: dict) -> list[dict]:
     ]
 
 
+def _entry_costs(ach: dict | None) -> dict[str, float]:
+    """Frais d'entrée du jour par compte (hors tranches satellites conditionnelles), onglet Achats."""
+    if not ach:
+        return {}
+    return {a: float(d["sum"]["cost"]) for a, d in ach["accounts"].items() if a != "TOTAL"}
+
+
 def build(cur: dict, scen: dict[str, dict], path: Path, alt: tuple[dict, dict[str, dict]] | None = None) -> Path:
     """`alt` : (décision, scénarios) dans l'autre mode (A / B), affichés via le sélecteur de mode."""
     cfg = load()
@@ -223,11 +230,13 @@ def build(cur: dict, scen: dict[str, dict], path: Path, alt: tuple[dict, dict[st
     qt = achats.latest_quotes()
     payload["achats"] = None if qt is None else achats.compute(cur, u, qt)
     payload["meta"]["mode"] = cur.get("mode", "B")
-    payload["modes"] = {payload["meta"]["mode"]: {"scenarios": payload["scenarios"], "achats": payload["achats"]}}
+    payload["modes"] = {payload["meta"]["mode"]: {"scenarios": payload["scenarios"], "achats": payload["achats"],
+                                                  "mc": montecarlo.run(cur, cfg, _entry_costs(payload["achats"]))}}
     if alt is not None:
         ca, sa = alt
-        payload["modes"][ca["mode"]] = {"scenarios": [_scenario(q, sa[q], u, cfg) for q in QUADS],
-                                        "achats": None if qt is None else achats.compute(ca, u, qt)}
+        ach = None if qt is None else achats.compute(ca, u, qt)
+        payload["modes"][ca["mode"]] = {"scenarios": [_scenario(q, sa[q], u, cfg) for q in QUADS], "achats": ach,
+                                        "mc": montecarlo.run(ca, cfg, _entry_costs(ach))}
     if "quadrant" not in hist.columns:
         from ..regime import quadrant
         payload["regime"]["history"] = [[str(i), QUAD[quadrant(int(x["s_energie"]), int(x["s_monnaie"]))[0]][0],

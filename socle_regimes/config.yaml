@@ -181,3 +181,10 @@ risk_kpis:                   # tableau de bord : VaR / stress par scénario, en 
 costs:
   commission_and_spread_per_trade: 0.001
   tax_rate_cto_gains: 0.30
+
+montecarlo:                  # projections de l'equity (socle/montecarlo.py)
+  start: 2016-11             # premier rendement = déc. 2016 (IBGM coté depuis nov. 2016) ; inclut T4 2018, Covid, 2022
+  horizons_months: [6, 12, 24, 36]
+  n_sims: 20000
+  block_mean: 6              # bootstrap stationnaire : longueur moyenne des blocs (mois)
+  seed: 42

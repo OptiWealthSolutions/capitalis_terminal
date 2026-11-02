@@ -104,6 +104,16 @@ padding:8px 10px;font-size:12.5px;box-shadow:0 6px 24px rgba(0,0,0,.16);opacity:
 <div class="tw scroll"><table id="buyTable"></table></div>
 <p class="note" id="buyNote"></p></section>
 
+<section class="tab" id="t-mc">
+<div class="ctl" id="mcMeth"></div><div class="ctl" id="mcAcc"></div>
+<div class="tiles" id="mcTiles"></div>
+<div class="card" style="margin:0 0 14px"><div id="mcFan"></div>
+<p class="note" style="margin-top:4px">Valeur du compte, mois par mois sur 36 mois. Bande claire : 5 % à 95 % des trajectoires ; bande foncée : 25 % à 75 % ; trait : médiane.</p></div>
+<div class="tw"><table id="mcTable"></table></div>
+<h3>Comparaison des méthodes (même compte)</h3><div class="tw"><table id="mcComp"></table></div>
+<p class="note" id="mcNote"></p>
+</section>
+
 <section class="tab" id="t-risk">
 <div class="tw"><table id="riskTable"></table></div>
 <p class="note">Rétro-calcul mensuel en euros (taux BCE) des portefeuilles cibles d'aujourd'hui tenus à poids fixes d'octobre 2018 à octobre 2026, cash à 0 %. Les titres choisis aujourd'hui sont appliqués au passé : les rendements moyens sont flattés (biais de sélection) ; la VaR et les pertes en stress sont des ordres de grandeur, pas des garanties. VaR 95 % à 1 mois : perte dépassée un mois sur vingt. CVaR : perte moyenne au-delà de ce seuil. VaR 1 an paramétrique : loi normale sur rendement et volatilité annualisés.</p>
@@ -162,7 +172,7 @@ const tiles=[['Quadrant',CUR.title,CUR.signals],[MODE==='A'?'Investi (hors tampo
  ['Prochaine décision','1er jour ouvré','du mois suivant (R5)']];
 $('#tiles').innerHTML=tiles.map(([k,v,s])=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
 // ---- onglets
-const TABS=[['t-buy','Achats du jour'],['t-rep','Répartition'],['t-risk','Risque et VaR'],['t-ord','Ordres par compte'],['t-data','Données'],['t-rules','Règles']];
+const TABS=[['t-buy','Achats du jour'],['t-rep','Répartition'],['t-mc','Projections'],['t-risk','Risque et VaR'],['t-ord','Ordres par compte'],['t-data','Données'],['t-rules','Règles']];
 $('#nav').innerHTML=TABS.map(([id,l],i)=>`<button role="tab" data-t="${id}" aria-selected="${i===0}">${l}</button>`).join('');
 function show(id){document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id===id));
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===id));try{localStorage.setItem('sr-tab',id)}catch(e){}}
@@ -312,4 +322,59 @@ $('#buyNote').innerHTML=`<b>R13 (décision du 2026-11-02) :</b> la base n'a pas 
 })();
 // ---- règles
 table($('#rulesTable'),[{k:'id',l:'Règle'},{k:'grp',l:'Module'},{k:'txt',l:'Contenu'},{k:'st',l:'État actuel',f:x=>/déclenché$|non codé|à écrire/.test(x)&&!/non déclenché/.test(x)?`<span class="wa">${esc(x)}</span>`:esc(x)}],D.rules);
+// ---- projections Monte Carlo
+(function(){const M=(D.modes&&D.modes[MODE]&&D.modes[MODE].mc)||null;if(!M){document.querySelector('[data-t="t-mc"]').remove();document.getElementById('t-mc').remove();return}
+ const METH={bootstrap:'Bootstrap historique corrigé (central)',long_terme:'Moyennes long terme 1972-2026',gbm:'GBM + incertitude des paramètres',brut:'Historique brut (biais inclus)'};
+ const ACCS=Object.keys(M.accounts);let meth='bootstrap',acc='TOTAL';
+ try{meth=localStorage.getItem('sr-mc-m')||meth;acc=localStorage.getItem('sr-mc-a')||acc}catch(e){}
+ if(!M.methods[meth])meth='bootstrap';if(!M.accounts[acc])acc='TOTAL';
+ const chip=(on,txt,attr)=>`<button class="chip" ${attr} style="cursor:pointer;padding:5px 12px;${on?'background:var(--accent);color:#fff;border-color:var(--accent)':''}">${txt}</button>`;
+ const H=M.horizons,lab=h=>h<12?h+' mois':(h/12)+(h===12?' an':' ans');
+ function draw(){
+  $('#mcMeth').innerHTML=Object.keys(METH).filter(k=>M.methods[k]).map(k=>chip(k===meth,METH[k],`data-m="${k}"`)).join(' ');
+  $('#mcAcc').innerHTML=ACCS.map(a=>chip(a===acc,a==='TOTAL'?'Total 3 comptes':a.replace('IBKR_',''),`data-a="${a}"`)).join(' ');
+  const A=M.accounts[acc],V=A.start_value,m=M.methods[meth].metrics,f=M.methods[meth].fan;
+  const t12=m['12'];
+  $('#mcTiles').innerHTML=[['Capital de départ',E(V),`${E(A.capital)} − frais d'entrée ${E(A.entry_cost)}`],
+   ['Médiane à 1 an',E(V*(1+t12.median)),`${P(t12.median)} · rendement annualisé ${P(t12.cagr_median)}`],
+   ['Mauvais cas à 1 an (5 %)',E(V*(1+t12.p5)),`${P(t12.p5)} · 1 % : ${P(t12.p1)}`],
+   ['Probabilité de perte à 1 an',P(t12.p_loss,0),`perte > 10 % : ${P(t12.p_loss10,1)}`],
+   ['Médiane à 3 ans',E(V*(1+m['36'].median)),`${P(m['36'].median)} · 5 % : ${P(m['36'].p5)}`],
+   ['Pire fenêtre 12 mois 1972-2026',P(M.worst['12'].ret),`${M.worst['12'].begin} → ${M.worst['12'].end} : ${E(V*M.worst['12'].ret)}`]]
+   .map(([k,v,s])=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  // éventail
+  const W=820,Hh=300,pl=64,pr=16,pt=12,pb=28,n=f.p50.length-1;
+  const lo=Math.min(...f.p5)*V,hi=Math.max(...f.p95)*V,y=v=>pt+(hi-v)/(hi-lo)*(Hh-pt-pb),x=i=>pl+i/n*(W-pl-pr);
+  const band=(a,b)=>'M'+f[a].map((v,i)=>`${x(i)},${y(v*V)}`).join('L')+'L'+f[b].map((v,i)=>[i,v]).reverse().map(([i,v])=>`${x(i)},${y(v*V)}`).join('L')+'Z';
+  const ticks=[];const st=(hi-lo)/5;for(let k=0;k<=5;k++)ticks.push(lo+k*st);
+  $('#mcFan').innerHTML=`<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Éventail des trajectoires">
+   ${ticks.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${Math.round(v).toLocaleString('fr-FR')}</text>`).join('')}
+   <line x1="${pl}" x2="${W-pr}" y1="${y(V)}" y2="${y(V)}" stroke="var(--axis)" stroke-dasharray="4 4"/>
+   <path d="${band('p95','p5')}" fill="var(--accent)" opacity=".14"/><path d="${band('p75','p25')}" fill="var(--accent)" opacity=".28"/>
+   <path d="M${f.p50.map((v,i)=>`${x(i)},${y(v*V)}`).join('L')}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+   ${[0,...H].map(h=>`<text x="${x(h)}" y="${Hh-8}" text-anchor="middle" font-size="11" fill="var(--muted)">${h===0?'auj.':lab(h)}</text>`).join('')}
+   ${H.map(h=>`<circle cx="${x(h)}" cy="${y(f.p50[h]*V)}" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"><title>${lab(h)} : médiane ${E(f.p50[h]*V)}, 5 % ${E(f.p5[h]*V)}, 95 % ${E(f.p95[h]*V)}</title></circle>`).join('')}</svg>`;
+  // tableau
+  const R=[['Valeur médiane',h=>E(V*(1+m[h].median))],['Gain médian',h=>P(m[h].median)],['Rendement annualisé médian',h=>P(m[h].cagr_median)],
+   ['Valeur moyenne',h=>E(V*(1+m[h].mean))],['Optimiste (95 %)',h=>`${E(V*(1+m[h].p95))} (${P(m[h].p95)})`],
+   ['Quartile bas (25 %)',h=>`${E(V*(1+m[h].p25))} (${P(m[h].p25)})`],['Mauvais cas (5 %)',h=>`${E(V*(1+m[h].p5))} (${P(m[h].p5)})`],
+   ['Très mauvais cas (1 %)',h=>`${E(V*(1+m[h].p1))} (${P(m[h].p1)})`],['Perte moyenne des 5 % pires (CVaR)',h=>`${E(V*m[h].cvar5)} (${P(m[h].cvar5)})`],
+   ['Probabilité de perte',h=>P(m[h].p_loss,1)],['Probabilité de perdre > 5 %',h=>P(m[h].p_loss5,1)],['Probabilité de perdre > 10 %',h=>P(m[h].p_loss10,1)],
+   ['Pire baisse en cours de route (médiane)',h=>P(m[h].mdd_median)],['Pire baisse en cours de route (5 %)',h=>P(m[h].mdd_p5)],
+   ['Probabilité d\'une baisse > 10 %',h=>P(m[h].p_dd10,1)],['Probabilité d\'une baisse > 20 %',h=>P(m[h].p_dd20,1)],
+   ['Pire fenêtre réelle 1972-2026',h=>`<span class="ko">${P(M.worst[h].ret)}</span> <span class="n">${M.worst[h].begin}→${M.worst[h].end}</span>`]];
+  $('#mcTable').innerHTML=`<thead><tr><th>${METH[meth]} · ${acc==='TOTAL'?'Total':acc.replace('IBKR_','')}</th>${H.map(h=>`<th class="num">${lab(h)}</th>`).join('')}</tr></thead><tbody>`+
+   R.map(([l,g])=>`<tr><td>${l}</td>${H.map(h=>`<td class="num">${g(String(h))}</td>`).join('')}</tr>`).join('')+'</tbody>';
+  $('#mcComp').innerHTML=`<thead><tr><th>Méthode</th>${H.map(h=>`<th class="num">${lab(h)} médiane</th><th class="num">${lab(h)} 5 %</th>`).join('')}</tr></thead><tbody>`+
+   Object.keys(METH).filter(k=>M.methods[k]).map(k=>`<tr${k===meth?' style="font-weight:600"':''}><td>${METH[k]}</td>${H.map(h=>{const q=M.methods[k].metrics[h];return `<td class="num">${P(q.median)}</td><td class="num">${P(q.p5)}</td>`}).join('')}</tr>`).join('')+'</tbody>';
+ }
+ $('#mcMeth').addEventListener('click',e=>{const b=e.target.closest('button');if(b){meth=b.dataset.m;try{localStorage.setItem('sr-mc-m',meth)}catch(x){}draw()}});
+ $('#mcAcc').addEventListener('click',e=>{const b=e.target.closest('button');if(b){acc=b.dataset.a;try{localStorage.setItem('sr-mc-a',acc)}catch(x){}draw()}});
+ draw();
+ const h=M.hist,w=M.worst.weights;
+ $('#mcNote').innerHTML=`<b>Données :</b> ${h.months} mois (${h.start} → ${h.end}), rendements en euros des ${MODE==='A'?'lignes du mode A':'lignes du mode B'} du régime actuel, poids fixes rééquilibrés chaque mois, ${P(1-h.invested,0)} de cash à rendement nul. ${M.n_sims.toLocaleString('fr-FR')} trajectoires par méthode, graine fixe.<br>
+<b>Bootstrap corrigé (central) :</b> mois réels tirés par blocs (6 mois en moyenne), toutes les lignes ensemble : krachs, corrélations et queues épaisses conservés. Les actions d'aujourd'hui appliquées au passé ont hérité des gagnants connus (rendement brut du portefeuille ${P(h.ann_return_raw)}/an) : leur moyenne est ramenée à celle du S&P 500 en euros sur la période (${P(h.market_ann)}/an), le fonds monétaire à son rendement des 12 derniers mois (${h.mmf_12m==null?'–':P(h.mmf_12m)}). Rendement historique corrigé : ${P(h.ann_return_debiased)}/an, volatilité ${P(h.ann_vol)}.<br>
+<b>Long terme :</b> même tirage, actions et or ramenés à leurs moyennes réelles 1972-2026 + 2,5 % d'inflation (${P(h.long_run_eq)} et ${P(h.long_run_gold)}/an) : la décennie 2016-2026 a été exceptionnelle pour le S&P 500 et l'or. <b>GBM :</b> loi log-normale avec incertitude sur la moyenne et la volatilité (queues plus larges). <b>Brut :</b> borne haute, biais de sélection inclus.<br>
+<b>Limites :</b> la fenêtre ne contient ni 2008 ni 2000-2002 ; le bootstrap ne peut pas produire un krach pire que ceux de 2016-2026. La ligne « pire fenêtre réelle 1972-2026 » applique les poids du jour (actions ${P(w.eq,0)}, or ${P(w.gold,0)}, obligations ${P(w.b10,0)}, monétaire ${P(w.cash,0)}) aux séries longues en dollars : 2008 donne ${P(M.worst['12'].ret)} sur 12 mois. Composition supposée fixe : en réalité le régime change le rôle or/obligations et la poche satellite. Avant impôt (flat tax à la vente), après frais d'entrée du jour, frais courants des ETF inclus dans les cours. Les trois comptes ont les mêmes poids : seuls les montants et les frais d'entrée diffèrent. Pas un conseil en investissement.`;
+})();
 </script></body></html>
