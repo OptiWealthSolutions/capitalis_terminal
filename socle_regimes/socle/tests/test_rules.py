@@ -378,11 +378,13 @@ def test_backtest_base_weights_r4_mode_a():
     s = backtest.base_weights(1, CFG, static=True)
     for w in (wg, wb, s):
         assert w.sum() == pytest.approx(1.0)
-    a = CFG["architecture"]["base"]["antifragile"] / sum(CFG["architecture"]["base"].values())
-    assert wg["gold"] == pytest.approx(a) and wg["bonds"] == 0                      # S_monnaie −1 : or
-    assert wb["bonds"] == pytest.approx(a) and wb["gold"] == 0                      # +1 : obligations, jamais les deux
+    b = CFG["architecture"]["base"]
+    assert wg["gold"] == pytest.approx(b["antifragile_gold"]) and wg["bonds"] == 0  # S_monnaie −1 : or
+    assert wb["bonds"] == pytest.approx(b["antifragile_bonds"]) and wb["gold"] == 0  # +1 : obligations, jamais les deux
+    assert wg["mmf"] + wg["buffer"] == pytest.approx(1 - b["growth"] - b["antifragile_gold"])  # cash = le reste
     assert wg["energy"] == pytest.approx(0.2 * (wg["world"] + wg["energy"]))          # R3
-    assert wg["buffer"] == CFG["roles_mode_A"]["cash_buffer"] and s["gold"] == s["bonds"]
+    assert wg["buffer"] == CFG["roles_mode_A"]["cash_buffer"]
+    assert s["gold"] == pytest.approx(b["antifragile_gold"] / 2) and s["bonds"] == pytest.approx(b["antifragile_bonds"] / 2)
 
 
 def test_backtest_point_in_time_switch_applies_next_month():
@@ -420,3 +422,12 @@ def test_backtest_growth_share_variant():
     w = backtest.base_weights(-1, CFG, growth=0.5)
     assert w.sum() == pytest.approx(1.0) and w["world"] + w["energy"] == pytest.approx(0.5)
     assert w["gold"] == pytest.approx(0.25) and w["mmf"] + w["buffer"] == pytest.approx(0.25)
+
+
+def test_base_split_gold_25_bonds_30():
+    """Décision 2026-11-02 : croissance 40 %, or 25 % (cash 35 %), obligations 30 % (cash 30 %)."""
+    from socle import roles
+    assert roles.base_split(CFG, "gold") == pytest.approx((0.40, 0.35, 0.25))
+    assert roles.base_split(CFG, "bonds") == pytest.approx((0.40, 0.30, 0.30))
+    t = roles.base_targets(CFG, "gold", "boom_inflation")
+    assert sum(t.values()) == pytest.approx(CFG["architecture"]["base_weight"])

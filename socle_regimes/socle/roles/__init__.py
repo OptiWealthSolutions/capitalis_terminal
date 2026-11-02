@@ -15,21 +15,29 @@ GOLD_BUCKETS = {
 }
 
 
+def base_split(cfg: dict, antifragile: str) -> tuple[float, float, float]:
+    """Parts de la base (croissance, cash, antifragile actif) pour `antifragile` = "gold" | "bonds" (R1, R4) ;
+    le cash est le reste."""
+    b = cfg["architecture"]["base"]
+    a = b["antifragile_gold" if antifragile == "gold" else "antifragile_bonds"]
+    return b["growth"], 1 - b["growth"] - a, a
+
+
 def base_targets(cfg: dict, antifragile: str, quadrant: str) -> dict[str, float]:
     """Poids cibles du portefeuille total par rôle de la base (R1, R3, R4, R9)."""
     a = cfg["architecture"]
     bw = a["base_weight"]
-    b = a["base"]
-    g = bw * b["growth"]
+    gs, cs, af = base_split(cfg, antifragile)
+    g = bw * gs
     out = {"growth_world": g * (1 - a["energy_min_share_of_growth"]),
            "growth_energy": g * a["energy_min_share_of_growth"],
-           "cash": bw * b["cash"]}
+           "cash": bw * cs}
     if antifragile == "gold":
-        out["antifragile_gold"] = bw * b["antifragile"]
+        out["antifragile_gold"] = bw * af
     else:
         split = cfg["roles_mode_B"]["bonds"]["deflationary_bust" if quadrant == "bust_deflation" else "normal"]
-        out["antifragile_bonds_cash"] = bw * b["antifragile"] * split["cash"]
-        out["antifragile_bonds_defensives"] = bw * b["antifragile"] * split["defensives"]
+        out["antifragile_bonds_cash"] = bw * af * split["cash"]
+        out["antifragile_bonds_defensives"] = bw * af * split["defensives"]
     return out
 
 
@@ -172,12 +180,13 @@ def base_admission(scr: pd.DataFrame, u: pd.DataFrame, cfg: dict) -> pd.DataFram
     return pd.DataFrame(rows).set_index("longName")
 
 
-def growth_basket(asof: pd.Timestamp, cfg: dict, scr: pd.DataFrame) -> dict:
+def growth_basket(asof: pd.Timestamp, cfg: dict, scr: pd.DataFrame, u: pd.DataFrame | None = None) -> dict:
     """Rôle croissance en mode B : panier ≥ 20 actions (§4.2). Plus grandes capitalisations admissibles
-    (`base_admission`), au plus `max_per_sector` par secteur ; énergie (R3) : plus grands producteurs admissibles."""
+    (`base_admission`), au plus `max_per_sector` par secteur ; énergie (R3) : plus grands producteurs admissibles.
+    `u` : univers à utiliser (défaut : univers du jour ; le backtest passe des capitalisations à la date)."""
     from ..screening import universe
     g = cfg["roles_mode_B"]["growth"]
-    u = universe(cfg, grid=False)
+    u = universe(cfg, grid=False) if u is None else u
     adm = base_admission(scr, u, cfg).sort_values("mcap_eur", ascending=False)
     producers = adm["industry"].fillna("").str.contains("Oil & Gas Integrated|Exploration & Production")
     pick = {"world": [], "energy": []}

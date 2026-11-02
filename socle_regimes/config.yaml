@@ -11,10 +11,11 @@ meta:
 architecture:                # §2
   base_weight: 0.70
   satellites_weight_max: 0.40
-  base:                      # décision 2026-11-02 : 40/30/30, Sharpe maximal sur 1972-2026 (plateau 30-45 %, backtest §12)
+  base:                      # décision 2026-11-02 : croissance 40 %, Sharpe maximal sur 1972-2026 (plateau 30-45 %, backtest §12)
     growth: 0.40             # rôle « croissance » (actions monde) ; 1/3 avant le 2026-11-02
-    cash: 0.30               # rôle « robuste »
-    antifragile: 0.30        # rôle « antifragile » : or OU obligations selon le signal monnaie
+    antifragile_gold: 0.25   # S_monnaie = −1 : or ; cash = 35 % (grille or 0-55 % : Sharpe plat 20-25 %, perte max −24 % vs −27,5 % à 30 %)
+    antifragile_bonds: 0.30  # S_monnaie = +1 : obligations ; cash = 30 % (Sharpe croissant jusqu'à 55 % = biais de la baisse des taux 1982-2020, non retenu)
+                             # rôle « robuste » (cash) = 1 − croissance − antifragile actif
   energy_min_share_of_growth: 0.20   # Gave ch. 10
 
 regime:                      # §3

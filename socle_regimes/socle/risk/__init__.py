@@ -57,7 +57,7 @@ def tbill_monthly() -> pd.Series:
 
 
 def portfolio_history(cfg: dict, satellite_alpha: float) -> pd.Series:
-    """70/30 : base 1/3 actions, 1/3 cash, 1/3 or ou obligations selon S_monnaie (signal du mois précédent),
+    """70/30 : base croissance + or ou obligations selon S_monnaie (signal du mois précédent), cash = le reste,
     satellites = actions + `satellite_alpha` par an. Proxy mode A, sans frais (pour l'objectif seulement)."""
     r = research_returns()
     r = r[r.index >= pd.Period("1972-01", "M")]
@@ -67,7 +67,9 @@ def portfolio_history(cfg: dict, satellite_alpha: float) -> pd.Series:
     anti = np.where(s_m > 0, r["b10"], r["gold"])
     a = cfg["architecture"]
     bw = a["base_weight"]
-    base = a["base"]["growth"] * r["eq"] + a["base"]["cash"] * r["cash"] + a["base"]["antifragile"] * anti
+    b = a["base"]
+    aw = np.where(s_m > 0, b["antifragile_bonds"], b["antifragile_gold"])
+    base = b["growth"] * r["eq"] + (1 - b["growth"] - aw) * r["cash"] + aw * anti
     sat = r["eq"] + satellite_alpha / 12
     nominal = bw * base + (1 - bw) * sat
     # inflation recentrée (annexe A.8) : rendement réel historique + inflation supposée

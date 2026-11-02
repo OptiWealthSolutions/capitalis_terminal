@@ -24,7 +24,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from . import data, regime, risk
+from . import data, regime, risk, roles
 
 SLEEVES = ["world", "energy", "gold", "bonds", "mmf", "buffer"]
 SLEEVE_FR = {"world": "Croissance monde (IWDA)", "energy": "Énergie (XDW0)", "gold": "Or (GLD en EUR)",
@@ -74,20 +74,23 @@ def sleeve_returns(start: pd.Period, end: pd.Period) -> tuple[pd.DataFrame, dict
 
 
 def base_weights(s_monnaie: int, cfg: dict, static: bool = False, growth: float | None = None) -> pd.Series:
-    """Cibles de la base ramenée à 100 % (mode A). `static` : antifragile moitié or, moitié obligations.
-    `growth` : part de la croissance testée, le reste partagé à égalité entre cash et antifragile."""
-    b = cfg["architecture"]["base"]
-    tot = b["growth"] + b["cash"] + b["antifragile"]
-    g, c, a = b["growth"] / tot, b["cash"] / tot, b["antifragile"] / tot
+    """Cibles de la base (mode A) : or si S_monnaie < 0, obligations sinon, cash = le reste (R4). `static` : moitié
+    du poids or, moitié du poids obligations. `growth` : part de la croissance testée, le reste partagé à égalité
+    entre cash et antifragile (test du 2026-11-02)."""
+    g, _, ag = roles.base_split(cfg, "gold")
+    _, _, ab = roles.base_split(cfg, "bonds")
     if growth is not None:
-        g, c, a = growth, (1 - growth) / 2, (1 - growth) / 2
+        g, ag = growth, (1 - growth) / 2
+        ab = ag
+    w = {"gold": 0.0, "bonds": 0.0}
+    if static:
+        w["gold"], w["bonds"] = ag / 2, ab / 2
+    else:
+        w["gold" if s_monnaie < 0 else "bonds"] = ag if s_monnaie < 0 else ab
+    c = 1 - g - w["gold"] - w["bonds"]
     e = cfg["architecture"]["energy_min_share_of_growth"]
     buf = min(cfg["roles_mode_A"]["cash_buffer"], c)
-    w = {"world": g * (1 - e), "energy": g * e, "mmf": c - buf, "buffer": buf, "gold": 0.0, "bonds": 0.0}
-    if static:
-        w["gold"] = w["bonds"] = a / 2
-    else:
-        w["gold" if s_monnaie < 0 else "bonds"] = a
+    w.update({"world": g * (1 - e), "energy": g * e, "mmf": c - buf, "buffer": buf})
     return pd.Series(w)[SLEEVES]
 
 
@@ -264,7 +267,8 @@ def run(cfg: dict, end: pd.Period) -> dict:
     out["rolling_beta"] = [None if pd.isna(x) else round(float(x), 4) for x in (cov / var)]
     b = cfg["architecture"]["base"]
     out["growth_test"] = {"recent": gvar, "years": sorted(set(R.index.year)), "long": long_run(cfg, shares),
-                          "current": b["growth"] / (b["growth"] + b["cash"] + b["antifragile"]), "shares": shares}
+                          "current": b["growth"], "shares": shares}
+    out["base"] = {"growth": b["growth"], "gold": b["antifragile_gold"], "bonds": b["antifragile_bonds"]}
     out["time_in"] = {"gold": float((anti.iloc[:-1] == "gold").mean()), "bonds": float((anti.iloc[:-1] == "bonds").mean())}
     return out
 
