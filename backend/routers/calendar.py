@@ -15,6 +15,7 @@ import yfinance as yf
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from .. import lse_client
 from ..cache.memory_cache import cache
 
 logger = logging.getLogger(__name__)
@@ -116,9 +117,10 @@ def get_portfolio_calendar(req: PortfolioCalendarRequest) -> Any:
 
     def _fetch(ticker: str) -> list[dict]:
         events: list[dict] = []
+        from ..yf_safe import _run_with_timeout
+        t = yf.Ticker(ticker)
         try:
-            t = yf.Ticker(ticker)
-            cal = _cal_to_dict(t.calendar)
+            cal = _cal_to_dict(_run_with_timeout(lambda _t=t: _t.calendar, timeout=10))
 
             # Earnings
             earn_dates = cal.get("Earnings Date", [])
@@ -156,36 +158,43 @@ def get_portfolio_calendar(req: PortfolioCalendarRequest) -> Any:
                     "date":   date_str,
                     "amount": None,
                 })
-
-            # Attach last known dividend amount
-            try:
-                divs = t.dividends
-                if divs is not None and not divs.empty:
-                    last_amt = round(float(divs.iloc[-1]), 4)
-                    for ev in events:
-                        if ev["type"] in ("exdividend", "dividend"):
-                            ev["amount"] = last_amt
-            except Exception:
-                pass
-
-            # Next split
-            try:
-                splits = t.splits
-                if splits is not None and not splits.empty:
-                    today = pd.Timestamp.now(tz="UTC").normalize()
-                    fut = splits[splits.index >= today]
-                    if not fut.empty:
-                        events.append({
-                            "ticker": ticker,
-                            "type":   "split",
-                            "date":   _ts(fut.index[0]),
-                            "ratio":  round(float(fut.iloc[0]), 4),
-                        })
-            except Exception:
-                pass
-
         except Exception as exc:
             logger.warning("Calendar fetch failed for %s: %s", ticker, exc)
+
+        # Attach last known dividend amount (LSE first, yfinance when LSE has none)
+        try:
+            divs = lse_client.dividends(ticker)
+            if divs is None:
+                divs = _run_with_timeout(lambda _t=t: _t.dividends, timeout=10)
+            if divs is not None and not divs.empty:
+                last_amt = round(float(divs.iloc[-1]), 4)
+                for ev in events:
+                    if ev["type"] in ("exdividend", "dividend"):
+                        ev["amount"] = last_amt
+                if not any(ev["type"] == "exdividend" for ev in events):
+                    last_dt = _ts(divs.index[-1])
+                    if last_dt:
+                        events.append({"ticker": ticker, "type": "exdividend", "date": last_dt, "amount": last_amt})
+        except Exception:
+            pass
+
+        # Next split (LSE first: tz-naive index; yfinance: exchange tz)
+        try:
+            splits = lse_client.splits(ticker)
+            if splits is None:
+                splits = _run_with_timeout(lambda _t=t: _t.splits, timeout=10)
+            if splits is not None and not splits.empty:
+                today = pd.Timestamp.now(tz=splits.index.tz).normalize()
+                fut = splits[splits.index >= today]
+                if not fut.empty:
+                    events.append({
+                        "ticker": ticker,
+                        "type":   "split",
+                        "date":   _ts(fut.index[0]),
+                        "ratio":  round(float(fut.iloc[0]), 4),
+                    })
+        except Exception:
+            pass
 
         return events
 

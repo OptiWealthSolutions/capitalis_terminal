@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { BarChart2, Eye, EyeOff, UserPlus } from "lucide-react";
@@ -12,7 +12,7 @@ import { post } from "@/lib/api";
 
 const REF_KEY = "capitalis_pending_referral";
 
-export default function RegisterPage() {
+function RegisterContent() {
   const router = useRouter();
   const search = useSearchParams();
   const { register } = useAuth();
@@ -113,7 +113,7 @@ export default function RegisterPage() {
                 fontSize: "0.72rem",
               }}
             >
-              Parrainage actif : <strong style={{ fontFamily: "ui-monospace, monospace" }}>{refCode}</strong>
+              Parrainage actif : <strong style={{ fontVariantNumeric: "tabular-nums" }}>{refCode}</strong>
             </div>
           )}
 
@@ -206,5 +206,13 @@ export default function RegisterPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div style={{ minHeight: "100vh", background: "var(--bg-base)" }} />}>
+      <RegisterContent />
+    </Suspense>
   );
 }

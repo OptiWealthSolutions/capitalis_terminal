@@ -431,7 +431,7 @@ export default function ReportingPage() {
           <div>
             <h1 style={{
               fontSize: 22, fontWeight: 700, margin: 0,
-              fontFamily: "Manrope, DM Sans, sans-serif",
+              fontFamily: "DM Sans, sans-serif",
               color: "var(--t1)",
             }}>
               Performance Reporting &amp; Attribution
@@ -454,7 +454,7 @@ export default function ReportingPage() {
               cursor: canGenerate ? "pointer" : "not-allowed",
               opacity: (!canGenerate || generatePdf.isPending) ? 0.45 : 1,
               transition: "opacity 0.15s",
-              fontFamily: "Manrope, DM Sans, sans-serif",
+              fontFamily: "DM Sans, sans-serif",
             }}
           >
             {generatePdf.isPending
@@ -622,7 +622,7 @@ export default function ReportingPage() {
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                   <span style={{
                     fontSize: 13, fontWeight: 700,
-                    fontFamily: "Manrope, DM Sans, sans-serif",
+                    fontFamily: "DM Sans, sans-serif",
                     color: "var(--t1)",
                   }}>
                     Risk Metrics
@@ -860,7 +860,7 @@ function RiskCell({
         {label}
       </span>
       <span style={{
-        fontFamily: "Manrope, DM Sans, sans-serif",
+        fontFamily: "DM Sans, sans-serif",
         fontSize: 18, fontWeight: 700, color,
         fontVariantNumeric: "tabular-nums",
         lineHeight: 1.1,

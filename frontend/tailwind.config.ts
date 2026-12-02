@@ -10,8 +10,8 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: ["DM Sans", "system-ui", "sans-serif"],
-        display: ["Manrope", "DM Sans", "system-ui", "sans-serif"],
-        mono: ["DM Sans", "ui-monospace", "monospace"],
+        display: ["DM Sans", "system-ui", "sans-serif"],
+        mono: ["DM Sans", "system-ui", "sans-serif"],
       },
       colors: {
         bg: {

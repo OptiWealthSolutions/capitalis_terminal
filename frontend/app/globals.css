@@ -225,13 +225,17 @@
 /* ═══════════════════════════════════════════════════
    BASE
 ═══════════════════════════════════════════════════ */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+}
 
 html, body {
   height: 100%;
   background-color: var(--bg-base);
   color: var(--t1);
-  font-family: "DM Sans", system-ui, sans-serif;
   font-size: 14px;
   line-height: 1.55;
   letter-spacing: 0.01em;
@@ -239,11 +243,15 @@ html, body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Section/page headings use Manrope per DESIGN.md */
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+/* Section/page headings use DM Sans */
 h1, h2, h3, h4, h5, h6,
 .font-display,
 .headline-xl, .headline-lg, .headline-md {
-  font-family: "Manrope", "DM Sans", system-ui, sans-serif;
+  font-family: "DM Sans", system-ui, sans-serif !important;
   letter-spacing: -0.01em;
 }
 
@@ -304,7 +312,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 .metric-card .mc-label {
-  font-family: "Manrope", "DM Sans", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -318,7 +326,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .metric-card .mc-value {
   font-variant-numeric: tabular-nums;
-  font-family: "DM Sans", sans-serif;
+  font-family: "DM Sans", sans-serif !important;
   font-size: 1.75rem;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -338,9 +346,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 /* ═══════════════════════════════════════════════════
-   MONO UTILITY — tabular numerics
+   NUMERICS & METRICS UTILITY — strictly DM Sans with tabular numerics
 ═══════════════════════════════════════════════════ */
-.mono { font-variant-numeric: tabular-nums; }
+.mono, .font-mono, code, kbd, samp, pre {
+  font-family: "DM Sans", system-ui, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+}
 
 /* ═══════════════════════════════════════════════════
    TOPBAR / TICKER
@@ -419,7 +430,7 @@ select.input-field option { background: var(--bg-surface); color: var(--t1); }
   border: 1px solid var(--btn-border);
   border-radius: var(--r-sm);
   color: #FFFFFF;
-  font-family: "Manrope", "DM Sans", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -445,7 +456,7 @@ select.input-field option { background: var(--bg-surface); color: var(--t1); }
   border: 1px solid var(--border-hi);
   border-radius: var(--r-sm);
   color: var(--t1);
-  font-family: "Manrope", "DM Sans", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
@@ -496,7 +507,7 @@ select.input-field option { background: var(--bg-surface); color: var(--t1); }
 .terminal-table th {
   text-align: left;
   padding: 10px 16px;
-  font-family: "Manrope", "DM Sans", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 0.65rem;
   font-weight: 600;
   letter-spacing: 0.10em;
@@ -524,7 +535,7 @@ select.input-field option { background: var(--bg-surface); color: var(--t1); }
   font-weight: 500;
 }
 .terminal-table td.ticker {
-  font-family: "Manrope", "DM Sans", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-weight: 700;
   color: var(--orange);
   font-size: 0.82rem;
@@ -543,7 +554,7 @@ select.input-field option { background: var(--bg-surface); color: var(--t1); }
 }
 .tab-item {
   padding: 9px 16px;
-  font-family: "Manrope", "DM Sans", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--t2);
@@ -566,7 +577,7 @@ select.input-field option { background: var(--bg-surface); color: var(--t1); }
   align-items: center;
   padding: 2px 7px;
   border-radius: var(--r-xs);
-  font-family: "Manrope", "DM Sans", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 0.6rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -625,7 +636,7 @@ select.input-field option { background: var(--bg-surface); color: var(--t1); }
    SECTION LABELS / DIVIDERS
 ═══════════════════════════════════════════════════ */
 .section-label {
-  font-family: "Manrope", "DM Sans", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -839,7 +850,7 @@ input[type='range'] { cursor: pointer; accent-color: var(--orange); }
   background: var(--orange-dim);
   border: 1px solid var(--orange-border);
   color: var(--orange);
-  font-family: "Manrope", "DM Sans", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -883,7 +894,7 @@ input[type='range'] { cursor: pointer; accent-color: var(--orange); }
 }
 
 .section-title {
-  font-family: "Manrope", "DM Sans", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.10em;

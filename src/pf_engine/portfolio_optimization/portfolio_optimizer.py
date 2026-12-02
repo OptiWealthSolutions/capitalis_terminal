@@ -34,12 +34,18 @@ class Portfolio:
             else:
                 final_tickers.append(t)
                 
-        # Yfinance ticker normalization map (dot-notation → dash-notation)
+        # Yfinance ticker normalization map (only US share classes use dash instead of dot; exchange suffixes stay intact)
         _YF_MAP = {"BRK.B": "BRK-B", "BRK.A": "BRK-A", "BF.B": "BF-B", "BF.A": "BF-A"}
 
         def _normalize(t: str) -> str:
             t = str(t).strip().upper()
-            return _YF_MAP.get(t, t.replace(".", "-"))
+            if t in _YF_MAP:
+                return _YF_MAP[t]
+            if "." in t:
+                root, suf = t.rsplit(".", 1)
+                if suf in ("A", "B", "C", "K"):
+                    return f"{root}-{suf}"
+            return t
 
         def _valid_ticker(t: str) -> bool:
             if not t or t in ("TOP20", "TOP_20_SCORED"):
@@ -126,9 +132,16 @@ class Portfolio:
             for idx in df_plot[missing_mask].index:
                 ticker = df_plot.loc[idx, 'Ticker']
                 try:
-                    info = yf.Ticker(ticker).info
-                    df_plot.loc[idx, 'Name'] = info.get('shortName', ticker)
-                    df_plot.loc[idx, 'Sector'] = info.get('sector', 'Manual Input')
+                    from backend import lse_client
+                    from backend.yf_safe import safe_ticker_info
+                    prof = lse_client.company_profile(ticker)
+                    if prof.get("name") and prof.get("sector"):
+                        df_plot.loc[idx, 'Name'] = prof['name']
+                        df_plot.loc[idx, 'Sector'] = prof['sector']
+                    else:
+                        info = safe_ticker_info(ticker, cache_fallback=True)
+                        df_plot.loc[idx, 'Name'] = info.get('shortName') or prof.get('name') or ticker
+                        df_plot.loc[idx, 'Sector'] = info.get('sector') or prof.get('sector') or 'Manual Input'
                 except Exception:
                     df_plot.loc[idx, 'Name'] = ticker
                     df_plot.loc[idx, 'Sector'] = 'Non classé'

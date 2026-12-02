@@ -182,11 +182,11 @@ function WatchlistRow({ ticker, isLast, onRemove }: { ticker: string; isLast: bo
   return (
     <div
       style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 18px", borderBottom: isLast ? "none" : "1px solid var(--card-border)", transition: "background 0.12s" }}
-      onMouseEnter={e => (e.currentTarget.style.background = "var(--bg-inner)")}
+      onMouseEnter={e => (e.currentTarget.style.background = "var(--bg-hover)")}
       onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
     >
       <TickerLogo ticker={ticker} size={22} />
-      <Link href={`/equity?ticker=${encodeURIComponent(ticker)}`} style={{ flex: 1, fontFamily: "Manrope, sans-serif", fontSize: "0.82rem", fontWeight: 700, color: "var(--orange)", textDecoration: "none" }}>{ticker}</Link>
+      <Link href={`/equity?ticker=${encodeURIComponent(ticker)}`} style={{ flex: 1, fontFamily: "DM Sans, sans-serif", fontSize: "0.82rem", fontWeight: 700, color: "var(--orange)", textDecoration: "none" }}>{ticker}</Link>
       <div style={{ display: "flex", gap: 14, alignItems: "center", flexShrink: 0 }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 1, minWidth: 52 }}>
           <span style={{ fontSize: "0.54rem", fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--t3)" }}>5J</span>
@@ -238,7 +238,7 @@ function MiniDonut({ data }: { data: { ticker: string; weight: number }[] }) {
           <Link key={seg.ticker} href={`/equity?ticker=${seg.ticker}`}
             style={{ display: "flex", alignItems: "center", gap: 6, textDecoration: "none" }}>
             <span style={{ width: 6, height: 6, borderRadius: 1, background: seg.color, flexShrink: 0 }} />
-            <span style={{ flex: 1, fontFamily: "Manrope, sans-serif", fontSize: "0.72rem", fontWeight: 700, color: "var(--orange)" }}>{seg.ticker}</span>
+            <span style={{ flex: 1, fontFamily: "DM Sans, sans-serif", fontSize: "0.72rem", fontWeight: 700, color: "var(--orange)" }}>{seg.ticker}</span>
             <span style={{ fontSize: "0.68rem", color: "var(--t2)", fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{(seg.weight * 100).toFixed(1)}%</span>
           </Link>
         ))}
@@ -296,21 +296,55 @@ export default function DashboardPage() {
   const [trackerPortfolios, setTrackerPortfolios] = useState<TrackerPortfolio[]>([]);
   const [selectedOptId,     setSelectedOptId]     = useState<string | null>(null);
   const [selectedTrkId,     setSelectedTrkId]     = useState<string | null>(null);
+  const [heroSource,        setHeroSource]        = useState<"opt" | "trk">("opt");
   const [perfResult,        setPerfResult]        = useState<PerformanceResult | null>(null);
   const [trackerResult,     setTrackerResult]     = useState<TrackerPerfResult | null>(null);
   const [optTimeRange,      setOptTimeRange]      = useState<TimeRange>("1y");
   const [qrPerfOpen,        setQrPerfOpen]        = useState(false);
 
   useEffect(() => {
-    get<{ name: string; tickers: string[]; weights: number[]; capital: number; method: string; created_at: string }[]>("/portfolio/saved")
+    get<{ id?: string; name: string; tickers: string[]; weights: number[]; capital: number; method: string; created_at: string }[]>("/portfolio/saved")
       .then(rows => {
-        const opts = rows.map(r => ({ id: r.name, name: r.name, tickers: r.tickers, weights: r.weights, method: r.method, capital: r.capital, savedAt: r.created_at }));
+        const seen = new Set<string>();
+        const opts: SavedPortfolio[] = [];
+        for (const r of rows) {
+          const key = r.name || r.id || "";
+          if (key && !seen.has(key)) {
+            seen.add(key);
+            opts.push({
+              id: key,
+              name: r.name,
+              tickers: r.tickers,
+              weights: r.weights,
+              method: r.method,
+              capital: r.capital,
+              savedAt: r.created_at,
+            });
+          }
+        }
         setOptPortfolios(opts);
-        if (opts.length > 0) setSelectedOptId(opts[0].id);
+        if (opts.length > 0) {
+          setSelectedOptId(prev => (prev && seen.has(prev) ? prev : opts[0].id));
+          setHeroSource("opt");
+        }
       }).catch(() => {});
 
     get<TrackerPortfolio[]>("/portfolio/tracker")
-      .then(trks => { setTrackerPortfolios(trks); if (trks.length > 0) setSelectedTrkId(trks[0].id); })
+      .then(trks => {
+        const seen = new Set<string>();
+        const uniqueTrks: TrackerPortfolio[] = [];
+        for (const t of trks) {
+          const key = t.id || t.name;
+          if (key && !seen.has(t.name)) {
+            seen.add(t.name);
+            uniqueTrks.push(t);
+          }
+        }
+        setTrackerPortfolios(uniqueTrks);
+        if (uniqueTrks.length > 0) {
+          setSelectedTrkId(prev => (prev && uniqueTrks.some(u => u.id === prev) ? prev : uniqueTrks[0].id));
+        }
+      })
       .catch(() => {});
   }, []);
 
@@ -323,6 +357,7 @@ export default function DashboardPage() {
         tickers: pf.tickers, weights: pf.weights, capital: pf.capital, start_date: rangeToStartDate(range),
       }),
     onSuccess: data => setPerfResult(data),
+    onError: () => setPerfResult(null),
   });
 
   const trackerMutation = useMutation({
@@ -331,6 +366,7 @@ export default function DashboardPage() {
         positions: pf.positions.map(p => ({ ticker: p.ticker, shares: p.shares, entry_price: p.entry_price, entry_date: p.entry_date })),
       }),
     onSuccess: data => setTrackerResult(data),
+    onError: () => setTrackerResult(null),
   });
 
   useEffect(() => {
@@ -390,16 +426,18 @@ export default function DashboardPage() {
     return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 6);
   }, [topPosts]);
 
-  // User performance: derive from tracker if present, else from optimized perf
-  const userReturn = trackerResult?.metrics.total_return ?? perfResult?.metrics.total_return ?? null;
-  const userCurrentValue = trackerResult?.metrics.current_value ?? perfResult?.metrics.current_value ?? null;
+  // User performance: derive according to heroSource
+  const isHeroTrk = heroSource === "trk" && trackerPf != null;
+  const activeHeroResult = isHeroTrk ? trackerResult : (perfResult ?? trackerResult);
+  const userReturn = activeHeroResult?.metrics?.total_return ?? null;
+  const userCurrentValue = activeHeroResult?.metrics?.current_value ?? null;
 
   const dateLabel = now ? now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "";
   const timeLabel = now ? now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "";
   const spxYTD = indices.find(i => i.symbol === "^GSPC")?.change_period_pct ?? null;
 
-  // Equity curve for hero — use tracker if available, else portfolio
-  const heroCurve = trackerResult?.portfolio_values ?? perfResult?.portfolio_values ?? [];
+  // Equity curve for hero — use selected hero portfolio curve
+  const heroCurve = activeHeroResult?.portfolio_values ?? [];
   const heroCurveSmall = useMemo(() => {
     if (!heroCurve.length) return [] as number[];
     if (heroCurve.length <= 30) return heroCurve;
@@ -425,7 +463,7 @@ export default function DashboardPage() {
             <p style={{ fontSize: "0.7rem", fontWeight: 500, letterSpacing: "0.06em", color: "var(--t3)", marginBottom: 4 }}>
               Tableau de bord · <span style={{ textTransform: "capitalize" }}>{dateLabel}</span> · {timeLabel}
             </p>
-            <h1 style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.75rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.015em", lineHeight: 1.15 }}>
+            <h1 style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.75rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.015em", lineHeight: 1.15 }}>
               Bienvenue sur Capitalis
             </h1>
             <p style={{ fontSize: "0.82rem", color: "var(--t3)", marginTop: 4 }}>
@@ -436,7 +474,7 @@ export default function DashboardPage() {
             <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 14px", borderRadius: "var(--r-xl)", background: "var(--bg-card)", border: "1px solid var(--card-border)" }}>
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: stress.score < 25 ? "var(--green)" : stress.score < 50 ? "var(--orange)" : "var(--red)" }} />
               <span style={{ fontSize: "0.7rem", color: "var(--t3)", letterSpacing: "0.04em", textTransform: "uppercase" }}>Stress marché</span>
-              <span style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.95rem", fontWeight: 700, color: "var(--t1)" }}>{stress.score.toFixed(1)}</span>
+              <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.95rem", fontWeight: 700, color: "var(--t1)" }}>{stress.score.toFixed(1)}</span>
               <span style={{ fontSize: "0.7rem", color: "var(--t3)" }}>{stress.regime}</span>
             </div>
           )}
@@ -449,10 +487,10 @@ export default function DashboardPage() {
             <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", minWidth: 0, flex: 1 }}>
               <div>
                 <p style={{ fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", color: "var(--t3)", marginBottom: 4 }}>
-                  {trackerResult ? `Tracker · ${trackerPf?.name ?? ""}` : perfResult ? `Optimisé · ${portfolio?.name ?? ""}` : "Votre performance"}
+                  {isHeroTrk ? `Tracker · ${trackerPf?.name ?? ""}` : portfolio ? `Optimisé · ${portfolio?.name ?? ""}` : "Votre performance"}
                 </p>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-                  <span style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "2.6rem", fontWeight: 700, letterSpacing: "-0.02em", color: userReturn == null ? "var(--t2)" : userReturn >= 0 ? "var(--green)" : "var(--red)", lineHeight: 1 }}>
+                  <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "2.6rem", fontWeight: 700, letterSpacing: "-0.02em", color: userReturn == null ? "var(--t2)" : userReturn >= 0 ? "var(--green)" : "var(--red)", lineHeight: 1 }}>
                     {userReturn == null ? "—" : fmtPct(userReturn * 100, 1)}
                   </span>
                   <span style={{ fontSize: "0.78rem", color: "var(--t3)" }}>
@@ -467,7 +505,7 @@ export default function DashboardPage() {
                 )}
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
-                <Link href={trackerResult ? "/tracker" : "/portfolio"} style={{ fontSize: "0.72rem", color: "var(--orange)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4, fontWeight: 600 }}>
+                <Link href={isHeroTrk ? "/tracker" : "/portfolio"} style={{ fontSize: "0.72rem", color: "var(--orange)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4, fontWeight: 600 }}>
                   Voir le détail <ChevronRight size={11} />
                 </Link>
                 <span style={{ width: 1, height: 12, background: "var(--card-border)" }} />
@@ -490,13 +528,51 @@ export default function DashboardPage() {
                     </button>
                   </>
                 )}
-                {trackerPortfolios.length > 1 && (
+                {hasAnyPortfolio && (
                   <>
                     <span style={{ width: 1, height: 12, background: "var(--card-border)" }} />
-                    <select value={selectedTrkId ?? ""} onChange={e => setSelectedTrkId(e.target.value || null)}
-                      style={{ fontSize: "0.7rem", padding: "3px 8px", background: "var(--bg-inner)", border: "1px solid var(--card-border)", borderRadius: "var(--r-sm)", color: "var(--t2)" }}>
-                      <option value="">— tracker —</option>
-                      {trackerPortfolios.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    <select
+                      aria-label="Sélectionner le portefeuille du tableau de bord"
+                      value={isHeroTrk ? `trk:${selectedTrkId ?? ""}` : `opt:${selectedOptId ?? ""}`}
+                      onChange={e => {
+                        const val = e.target.value;
+                        if (val.startsWith("opt:")) {
+                          setSelectedOptId(val.slice(4));
+                          setHeroSource("opt");
+                        } else if (val.startsWith("trk:")) {
+                          setSelectedTrkId(val.slice(4));
+                          setHeroSource("trk");
+                        }
+                      }}
+                      style={{
+                        fontSize: "0.7rem",
+                        fontWeight: 600,
+                        padding: "3px 8px",
+                        background: "var(--bg-inner)",
+                        border: "1px solid var(--orange-border)",
+                        borderRadius: "var(--r-sm)",
+                        color: "var(--orange)",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {optPortfolios.length > 0 && (
+                        <optgroup label="Portefeuilles Optimisés">
+                          {optPortfolios.map(p => (
+                            <option key={`opt:${p.id}`} value={`opt:${p.id}`} style={{ color: "var(--t1)", background: "var(--bg-card)" }}>
+                              {p.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      {trackerPortfolios.length > 0 && (
+                        <optgroup label="Trackers Réels">
+                          {trackerPortfolios.map(t => (
+                            <option key={`trk:${t.id}`} value={`trk:${t.id}`} style={{ color: "var(--t1)", background: "var(--bg-card)" }}>
+                              {t.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
                   </>
                 )}
@@ -537,7 +613,7 @@ export default function DashboardPage() {
                 <div style={{ display: "flex", alignItems: "baseline", gap: 6, margin: "8px 0 10px" }}>
                   {lb.me_rank ? (
                     <>
-                      <span style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.7rem", fontWeight: 700, color: "var(--orange)", letterSpacing: "-0.01em" }}>
+                      <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.7rem", fontWeight: 700, color: "var(--orange)", letterSpacing: "-0.01em" }}>
                         #{lb.me_rank}
                       </span>
                       <span style={{ fontSize: "0.7rem", color: "var(--t3)" }}>
@@ -555,7 +631,7 @@ export default function DashboardPage() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                   {lb.top.slice(0, 3).map(row => (
                     <div key={row.user_id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 0" }}>
-                      <span style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.68rem", fontWeight: 700, color: row.rank === 1 ? "var(--orange)" : "var(--t3)", minWidth: 18 }}>
+                      <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.68rem", fontWeight: 700, color: row.rank === 1 ? "var(--orange)" : "var(--t3)", minWidth: 18 }}>
                         {row.rank === 1 ? <Trophy size={11} style={{ display: "inline", verticalAlign: "middle" }} /> : `#${row.rank}`}
                       </span>
                       <span style={{ width: 18, height: 18, borderRadius: "50%", background: avatarColor(row.user_id), flexShrink: 0 }} />
@@ -574,7 +650,7 @@ export default function DashboardPage() {
         {/* INDICES STRIP — full-width scrollable ticker tape */}
         <section style={{ marginBottom: 24 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-            <h2 style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1rem", fontWeight: 700, color: "var(--t1)" }}>Indices</h2>
+            <h2 style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1rem", fontWeight: 700, color: "var(--t1)" }}>Indices</h2>
             <Link href="/value-chain" style={{ fontSize: "0.7rem", color: "var(--orange)", textDecoration: "none" }}>Market Map →</Link>
           </div>
           {overview.isLoading ? (
@@ -606,8 +682,8 @@ export default function DashboardPage() {
                       onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
                     >
                       <div>
-                        <p style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.66rem", fontWeight: 700, color: "var(--t3)", lineHeight: 1, marginBottom: 2 }}>{idx.label}</p>
-                        <p style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "0.92rem", fontWeight: 700, color: "var(--t1)", fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>{fmtNumber(idx.price)}</p>
+                        <p style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.66rem", fontWeight: 700, color: "var(--t3)", lineHeight: 1, marginBottom: 2 }}>{idx.label}</p>
+                        <p style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.92rem", fontWeight: 700, color: "var(--t1)", fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>{fmtNumber(idx.price)}</p>
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 2, padding: "2px 6px", borderRadius: "9999px", background: positive ? "rgba(134,179,138,0.12)" : "rgba(212,133,133,0.12)", color, fontSize: "0.66rem", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
@@ -631,7 +707,7 @@ export default function DashboardPage() {
           <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 14, alignItems: "stretch" }}>
 
             {/* Left (2fr): Watchlist */}
-            <Card variant="dark" pad="none" style={{ overflow: "hidden", display: "flex", flexDirection: "column" }}>
+            <Card variant={isDark ? "dark" : "default"} pad="none" style={{ overflow: "hidden", display: "flex", flexDirection: "column" }}>
               <CardHeader
                 title="Watchlist"
                 icon={<Eye size={12} />}
@@ -655,7 +731,7 @@ export default function DashboardPage() {
             </Card>
 
             {/* Right (1fr): World clocks */}
-            <Card variant="dark" pad="none" style={{ overflow: "hidden", display: "flex", flexDirection: "column" }}>
+            <Card variant={isDark ? "dark" : "default"} pad="none" style={{ overflow: "hidden", display: "flex", flexDirection: "column" }}>
               <CardHeader
                 title="Horloges mondiales"
                 icon={<Activity size={12} />}
@@ -680,9 +756,9 @@ export default function DashboardPage() {
                     {ex.isOpen && <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: "var(--green)", opacity: 0.7 }} />}
                     <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 4 }}>
                       <span style={{ fontSize: "0.8rem" }}>{ex.flag}</span>
-                      <span style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.64rem", fontWeight: 700, color: "var(--t2)", letterSpacing: "0.04em" }}>{ex.short}</span>
+                      <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.64rem", fontWeight: 700, color: "var(--t2)", letterSpacing: "0.04em" }}>{ex.short}</span>
                     </div>
-                    <p style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1rem", fontWeight: 700, color: "var(--t1)", fontVariantNumeric: "tabular-nums", lineHeight: 1, marginBottom: 3 }}>{ex.localTime}</p>
+                    <p style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1rem", fontWeight: 700, color: "var(--t1)", fontVariantNumeric: "tabular-nums", lineHeight: 1, marginBottom: 3 }}>{ex.localTime}</p>
                     <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                       <span style={{ width: 5, height: 5, borderRadius: "50%", background: ex.isOpen ? "var(--green)" : "var(--t3)", flexShrink: 0 }} />
                       <span style={{ fontSize: "0.58rem", color: ex.isOpen ? "var(--green)" : "var(--t3)", fontWeight: 600 }}>
@@ -711,29 +787,42 @@ export default function DashboardPage() {
                   title={
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                       <span>Tracker · {trackerPf?.name}</span>
-                      {trackerResult && (
-                        <span style={{ fontSize: "0.6rem", fontWeight: 700, padding: "1px 8px", borderRadius: "9999px", background: trackerResult.metrics.total_return >= 0 ? "rgba(134,179,138,0.15)" : "rgba(212,133,133,0.15)", color: trackerResult.metrics.total_return >= 0 ? "var(--green)" : "var(--red)", border: `1px solid ${trackerResult.metrics.total_return >= 0 ? "rgba(134,179,138,0.3)" : "rgba(212,133,133,0.3)"}` }}>
-                          {fmtPct(trackerResult.metrics.total_return * 100, 2)}
+                      {trackerResult?.metrics && (
+                        <span style={{ fontSize: "0.6rem", fontWeight: 700, padding: "1px 8px", borderRadius: "9999px", background: (trackerResult.metrics.total_return ?? 0) >= 0 ? "rgba(134,179,138,0.15)" : "rgba(212,133,133,0.15)", color: (trackerResult.metrics.total_return ?? 0) >= 0 ? "var(--green)" : "var(--red)", border: `1px solid ${(trackerResult.metrics.total_return ?? 0) >= 0 ? "rgba(134,179,138,0.3)" : "rgba(212,133,133,0.3)"}` }}>
+                          {fmtPct((trackerResult.metrics.total_return ?? 0) * 100, 2)}
                         </span>
                       )}
                     </span>
                   }
                   action={
-                    <Link href="/tracker" style={{ fontSize: "0.68rem", color: "var(--orange)", textDecoration: "none" }}>Voir le tracker →</Link>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      {trackerPortfolios.length > 1 && (
+                        <select
+                          value={selectedTrkId ?? ""}
+                          onChange={e => setSelectedTrkId(e.target.value)}
+                          style={{ fontSize: "0.7rem", padding: "3px 8px", background: "var(--bg-inner)", border: "1px solid var(--card-border)", borderRadius: "var(--r-sm)", color: "var(--t2)" }}
+                        >
+                          {trackerPortfolios.map(p => (
+                            <option key={p.id} value={p.id}>{p.name}</option>
+                          ))}
+                        </select>
+                      )}
+                      <Link href="/tracker" style={{ fontSize: "0.68rem", color: "var(--orange)", textDecoration: "none" }}>Voir le tracker →</Link>
+                    </div>
                   }
                 />
 
                 {trackerMutation.isPending && !trackerResult ? (
                   <div style={{ padding: 32, display: "flex", justifyContent: "center" }}><LoadingSpinner size="md" /></div>
-                ) : trackerResult ? (
+                ) : trackerResult?.metrics ? (
                   <>
                     {/* Equity curve */}
                     <div style={{ padding: "12px 20px 4px" }}>
                       <PlotlyChart
                         data={[
                           { type: "scatter", mode: "lines", x: trackerResult.dates, y: trackerResult.portfolio_values, name: "Portefeuille",
-                            line: { color: trackerResult.metrics.total_return >= 0 ? "#86B38A" : "#D48585", width: 2 },
-                            fill: "tozeroy", fillcolor: trackerResult.metrics.total_return >= 0 ? "rgba(134,179,138,0.06)" : "rgba(212,133,133,0.06)",
+                            line: { color: (trackerResult.metrics.total_return ?? 0) >= 0 ? "#86B38A" : "#D48585", width: 2 },
+                            fill: "tozeroy", fillcolor: (trackerResult.metrics.total_return ?? 0) >= 0 ? "rgba(134,179,138,0.06)" : "rgba(212,133,133,0.06)",
                             hovertemplate: "%{x}: €%{y:,.0f}<extra></extra>" },
                           { type: "scatter", mode: "lines", x: trackerResult.dates, y: trackerResult.cost_basis, name: "Coût",
                             line: { color: "#94A3B8", width: 1.4, dash: "dot" }, hovertemplate: "%{x}: €%{y:,.0f}<extra></extra>" },
@@ -745,7 +834,7 @@ export default function DashboardPage() {
                           xaxis: {
                             showgrid: false,
                             color: isDark ? "rgba(245,245,245,0.45)" : "rgba(17,17,17,0.5)",
-                            range: trackerResult.dates.length > 0 ? [trackerResult.dates[0], trackerResult.dates[trackerResult.dates.length - 1]] : undefined,
+                            range: trackerResult.dates?.length > 0 ? [trackerResult.dates[0], trackerResult.dates[trackerResult.dates.length - 1]] : undefined,
                             autorange: false,
                           },
                           yaxis: { showgrid: true, gridcolor: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)", color: isDark ? "rgba(245,245,245,0.45)" : "rgba(17,17,17,0.5)", tickformat: ",.0f" },
@@ -757,14 +846,14 @@ export default function DashboardPage() {
                     {/* Metrics row */}
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", borderTop: "1px solid var(--card-border)" }}>
                       {[
-                        { label: "Valeur",   v: fmtEur(trackerResult.metrics.current_value),  c: "var(--t1)" },
-                        { label: "Coût",     v: fmtEur(trackerResult.metrics.cost_basis),     c: "var(--t2)" },
-                        { label: "P&L",      v: fmtEur(trackerResult.metrics.unrealized_pnl), c: trackerResult.metrics.unrealized_pnl >= 0 ? "var(--green)" : "var(--red)" },
-                        { label: "Drawdown", v: fmtPct(trackerResult.metrics.max_drawdown * 100, 1), c: "var(--red)" },
+                        { label: "Valeur",   v: fmtEur(trackerResult.metrics?.current_value ?? 0),  c: "var(--t1)" },
+                        { label: "Coût",     v: fmtEur(trackerResult.metrics?.cost_basis ?? 0),     c: "var(--t2)" },
+                        { label: "P&L",      v: fmtEur(trackerResult.metrics?.unrealized_pnl ?? 0), c: (trackerResult.metrics?.unrealized_pnl ?? 0) >= 0 ? "var(--green)" : "var(--red)" },
+                        { label: "Drawdown", v: fmtPct((trackerResult.metrics?.max_drawdown ?? 0) * 100, 1), c: "var(--red)" },
                       ].map((m, i) => (
                         <div key={m.label} style={{ padding: "10px 16px", borderRight: i < 3 ? "1px solid var(--card-border)" : "none" }}>
                           <p style={{ fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--t3)" }}>{m.label}</p>
-                          <p style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.95rem", fontWeight: 700, color: m.c, marginTop: 2, fontVariantNumeric: "tabular-nums" }}>{m.v}</p>
+                          <p style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.95rem", fontWeight: 700, color: m.c, marginTop: 2, fontVariantNumeric: "tabular-nums" }}>{m.v}</p>
                         </div>
                       ))}
                     </div>
@@ -773,10 +862,10 @@ export default function DashboardPage() {
                     <div style={{ borderTop: "1px solid var(--card-border)", padding: "10px 20px" }}>
                       <p style={{ fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", color: "var(--t3)", marginBottom: 8 }}>Top positions</p>
                       <div style={{ display: "flex", flexDirection: "column" }}>
-                        {trackerResult.positions.slice(0, 5).map(pos => (
+                        {(trackerResult.positions ?? []).slice(0, 5).map(pos => (
                           <Link key={pos.ticker} href={`/equity?ticker=${pos.ticker}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", textDecoration: "none", borderBottom: "1px solid var(--card-border)" }}>
                             <TickerLogo ticker={pos.ticker} size={22} />
-                            <span style={{ flex: 1, fontFamily: "Manrope, sans-serif", fontSize: "0.78rem", fontWeight: 700, color: "var(--orange)" }}>{pos.ticker}</span>
+                            <span style={{ flex: 1, fontFamily: "DM Sans, sans-serif", fontSize: "0.78rem", fontWeight: 700, color: "var(--orange)" }}>{pos.ticker}</span>
                             <span style={{ fontSize: "0.7rem", color: "var(--t3)", fontVariantNumeric: "tabular-nums" }}>{pos.shares} × {fmtEur(pos.entry_price)}</span>
                             <span style={{ fontSize: "0.74rem", fontWeight: 700, color: (pos.return_pct ?? 0) >= 0 ? "var(--green)" : "var(--red)", fontVariantNumeric: "tabular-nums", minWidth: 56, textAlign: "right" }}>
                               {pos.return_pct == null ? "—" : fmtPct(pos.return_pct * 100, 1)}
@@ -800,7 +889,10 @@ export default function DashboardPage() {
                   title="Portefeuille optimisé"
                   action={
                     optPortfolios.length > 1 ? (
-                      <select value={selectedOptId ?? ""} onChange={e => setSelectedOptId(e.target.value)}
+                      <select value={selectedOptId ?? ""} onChange={e => {
+                        setSelectedOptId(e.target.value);
+                        setHeroSource("opt");
+                      }}
                         style={{ fontSize: "0.7rem", padding: "3px 8px", background: "var(--bg-inner)", border: "1px solid var(--card-border)", borderRadius: "var(--r-sm)", color: "var(--t2)" }}>
                         {optPortfolios.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                       </select>
@@ -827,7 +919,7 @@ export default function DashboardPage() {
 
                 {perfMutation.isPending && !perfResult ? (
                   <div style={{ padding: 32, display: "flex", justifyContent: "center" }}><LoadingSpinner size="md" /></div>
-                ) : perfResult ? (
+                ) : perfResult?.metrics ? (
                   <>
                     <div style={{ padding: "8px 20px 4px" }}>
                       <PlotlyChart
@@ -846,7 +938,7 @@ export default function DashboardPage() {
                           xaxis: {
                             showgrid: false,
                             color: isDark ? "rgba(245,245,245,0.45)" : "rgba(17,17,17,0.5)",
-                            range: perfResult.dates.length > 0 ? [perfResult.dates[0], perfResult.dates[perfResult.dates.length - 1]] : undefined,
+                            range: perfResult.dates?.length > 0 ? [perfResult.dates[0], perfResult.dates[perfResult.dates.length - 1]] : undefined,
                             autorange: false,
                           },
                           yaxis: { showgrid: true, gridcolor: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)", color: isDark ? "rgba(245,245,245,0.45)" : "rgba(17,17,17,0.5)", tickformat: ",.0f" },
@@ -857,14 +949,14 @@ export default function DashboardPage() {
 
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", borderTop: "1px solid var(--card-border)" }}>
                       {[
-                        { label: "Total Return", v: fmtPct((perfResult.metrics.total_return ?? 0) * 100, 2),
-                          c: (perfResult.metrics.total_return ?? 0) >= 0 ? "var(--green)" : "var(--red)" },
-                        { label: "Sharpe", v: perfResult.metrics.sharpe_ratio == null ? "—" : perfResult.metrics.sharpe_ratio.toFixed(3), c: "var(--orange)" },
-                        { label: "Drawdown", v: fmtPct((perfResult.metrics.max_drawdown ?? 0) * 100, 1), c: "var(--red)" },
+                        { label: "Total Return", v: fmtPct((perfResult.metrics?.total_return ?? 0) * 100, 2),
+                          c: (perfResult.metrics?.total_return ?? 0) >= 0 ? "var(--green)" : "var(--red)" },
+                        { label: "Sharpe", v: perfResult.metrics?.sharpe_ratio == null ? "—" : perfResult.metrics.sharpe_ratio.toFixed(3), c: "var(--orange)" },
+                        { label: "Drawdown", v: fmtPct((perfResult.metrics?.max_drawdown ?? 0) * 100, 1), c: "var(--red)" },
                       ].map((m, i) => (
                         <div key={m.label} style={{ padding: "10px 14px", borderRight: i < 2 ? "1px solid var(--card-border)" : "none" }}>
                           <p style={{ fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--t3)" }}>{m.label}</p>
-                          <p style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.9rem", fontWeight: 700, color: m.c, marginTop: 2, fontVariantNumeric: "tabular-nums" }}>{m.v}</p>
+                          <p style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.9rem", fontWeight: 700, color: m.c, marginTop: 2, fontVariantNumeric: "tabular-nums" }}>{m.v}</p>
                         </div>
                       ))}
                     </div>
@@ -952,23 +1044,23 @@ export default function DashboardPage() {
                 <>
                   {lb.top.map(row => (
                     <div key={row.user_id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: "1px solid var(--card-border)" }}>
-                      <span style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.78rem", fontWeight: 700, color: row.rank === 1 ? "var(--orange)" : "var(--t3)", minWidth: 22 }}>
+                      <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.78rem", fontWeight: 700, color: row.rank === 1 ? "var(--orange)" : "var(--t3)", minWidth: 22 }}>
                         {row.rank === 1 ? <Trophy size={12} style={{ display: "inline", verticalAlign: "middle" }} /> : `${row.rank}`}
                       </span>
                       <span style={{ width: 22, height: 22, borderRadius: "50%", background: avatarColor(row.user_id), flexShrink: 0 }} />
                       <span style={{ flex: 1, fontSize: "0.78rem", color: "var(--t1)", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.display_name}</span>
                       <span style={{ fontSize: "0.62rem", color: "var(--t3)" }}>{row.positions_count} pos.</span>
-                      <span style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.82rem", fontWeight: 700, color: row.return_pct >= 0 ? "var(--green)" : "var(--red)", fontVariantNumeric: "tabular-nums", minWidth: 64, textAlign: "right" }}>
+                      <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.82rem", fontWeight: 700, color: row.return_pct >= 0 ? "var(--green)" : "var(--red)", fontVariantNumeric: "tabular-nums", minWidth: 64, textAlign: "right" }}>
                         {fmtPct(row.return_pct, 1)}
                       </span>
                     </div>
                   ))}
                   {lb.me && !lb.top.find(r => r.user_id === lb.me?.user_id) && (
                     <div style={{ padding: "10px 0 4px", display: "flex", alignItems: "center", gap: 10, borderTop: "1px dashed var(--card-border)", marginTop: 4 }}>
-                      <span style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.78rem", fontWeight: 700, color: "var(--orange)", minWidth: 22 }}>{lb.me.rank}</span>
+                      <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.78rem", fontWeight: 700, color: "var(--orange)", minWidth: 22 }}>{lb.me.rank}</span>
                       <span style={{ width: 22, height: 22, borderRadius: "50%", background: "var(--orange)", flexShrink: 0 }} />
                       <span style={{ flex: 1, fontSize: "0.78rem", color: "var(--orange)", fontWeight: 600 }}>Vous</span>
-                      <span style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.82rem", fontWeight: 700, color: lb.me.return_pct >= 0 ? "var(--green)" : "var(--red)", fontVariantNumeric: "tabular-nums", minWidth: 64, textAlign: "right" }}>
+                      <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.82rem", fontWeight: 700, color: lb.me.return_pct >= 0 ? "var(--green)" : "var(--red)", fontVariantNumeric: "tabular-nums", minWidth: 64, textAlign: "right" }}>
                         {fmtPct(lb.me.return_pct, 1)}
                       </span>
                     </div>
@@ -985,7 +1077,7 @@ export default function DashboardPage() {
           <div style={{ background: "var(--bg-card)", border: "1px solid var(--card-border)", borderRadius: "var(--r-xl)", overflow: "hidden" }}>
             <div style={{ padding: "12px 18px", borderBottom: "1px solid var(--card-border)", display: "flex", alignItems: "center", gap: 8 }}>
               <Eye size={12} style={{ color: "var(--orange)" }} />
-              <h3 style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "0.82rem", fontWeight: 700, color: "var(--t1)" }}>Tickers en discussion</h3>
+              <h3 style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.82rem", fontWeight: 700, color: "var(--t1)" }}>Tickers en discussion</h3>
             </div>
             <div style={{ padding: "4px 0" }}>
               {topMentionedTickers.length === 0 ? (
@@ -996,7 +1088,7 @@ export default function DashboardPage() {
                 <Link key={tk} href={`/equity?ticker=${tk}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 18px", textDecoration: "none", borderBottom: "1px solid var(--card-border)" }}>
                   <span style={{ fontSize: "0.66rem", color: "var(--t3)", minWidth: 16 }}>{i + 1}</span>
                   <TickerLogo ticker={tk} size={20} />
-                  <span style={{ flex: 1, fontFamily: "Manrope, sans-serif", fontSize: "0.82rem", fontWeight: 700, color: "var(--orange)" }}>{tk}</span>
+                  <span style={{ flex: 1, fontFamily: "DM Sans, sans-serif", fontSize: "0.82rem", fontWeight: 700, color: "var(--orange)" }}>{tk}</span>
                   <span style={{ fontSize: "0.66rem", color: "var(--t3)", fontVariantNumeric: "tabular-nums" }}>{count} mention{count > 1 ? "s" : ""}</span>
                 </Link>
               ))}
@@ -1006,7 +1098,7 @@ export default function DashboardPage() {
           <div style={{ background: "var(--bg-card)", border: "1px solid var(--card-border)", borderRadius: "var(--r-xl)", overflow: "hidden" }}>
             <div style={{ padding: "12px 18px", borderBottom: "1px solid var(--card-border)", display: "flex", alignItems: "center", gap: 8 }}>
               <Sparkles size={12} style={{ color: "var(--orange)" }} />
-              <h3 style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "0.82rem", fontWeight: 700, color: "var(--t1)" }}>Actualités</h3>
+              <h3 style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.82rem", fontWeight: 700, color: "var(--t1)" }}>Actualités</h3>
             </div>
             <div style={{ padding: "4px 0" }}>
               {news.isLoading ? (
@@ -1031,7 +1123,7 @@ export default function DashboardPage() {
           <div style={{ background: "var(--bg-card)", border: "1px solid var(--card-border)", borderRadius: "var(--r-xl)", overflow: "hidden" }}>
             <div style={{ padding: "12px 18px", borderBottom: "1px solid var(--card-border)", display: "flex", alignItems: "center", gap: 8 }}>
               <Bell size={12} style={{ color: "var(--orange)" }} />
-              <h3 style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "0.82rem", fontWeight: 700, color: "var(--t1)" }}>Vos alertes</h3>
+              <h3 style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.82rem", fontWeight: 700, color: "var(--t1)" }}>Vos alertes</h3>
               <Link href="/alerts" style={{ fontSize: "0.62rem", color: "var(--orange)", textDecoration: "none", marginLeft: "auto" }}>Gérer →</Link>
             </div>
             <div style={{ padding: 18, fontSize: "0.78rem", color: "var(--t3)", textAlign: "center", lineHeight: 1.5 }}>

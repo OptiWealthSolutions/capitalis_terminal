@@ -124,7 +124,7 @@ export default function QRShareModal({ open, onClose, url, title, subtitle }: QR
           Share
         </p>
         <h2 style={{
-          fontFamily: "Manrope, DM Sans, sans-serif",
+          fontFamily: "DM Sans, sans-serif",
           fontSize: "1rem", fontWeight: 700,
           color: "var(--t1)", letterSpacing: "-0.01em",
           marginBottom: subtitle ? 6 : 20,

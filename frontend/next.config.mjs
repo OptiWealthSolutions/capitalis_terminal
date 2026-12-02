@@ -18,7 +18,7 @@ const nextConfig = {
   // In prod: NEXT_PUBLIC_API_URL points directly to Railway (no proxy needed)
   ...(!isProd ? {
     async rewrites() {
-      const backendUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+      const backendUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8002";
       return [{ source: "/api/:path*", destination: `${backendUrl}/api/:path*` }];
     },
   } : {}),

@@ -64,3 +64,13 @@ socle_regimes/accounts.yaml
 socle_regimes/data/
 socle_regimes/reports/
 socle_regimes/journal/
+
+# Local / ephemeral dev artifacts
+.venv-py310/
+capitalis.db
+*.db-shm
+*.db-wal
+graphify-out/cache/
+.agents/
+.claude/launch.json
+sim_results.json

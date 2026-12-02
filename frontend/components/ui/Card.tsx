@@ -15,7 +15,7 @@ import type { CSSProperties, ReactNode } from "react";
  *
  * Padding tokens: "sm" (12/14), "md" (14/18), "lg" (18/22), "xl" (22/26).
  *
- * All header text uses Manrope. All numbers should use tabular-nums.
+ * All header text uses DM Sans. All numbers should use tabular-nums.
  */
 
 export type CardVariant = "default" | "inner" | "dark" | "ghost";
@@ -74,10 +74,17 @@ export function Card({
         cursor:       onClick ? "pointer" : undefined,
         transition:   hoverable ? "border-color 0.15s, background 0.12s" : undefined,
         ...(variant === "dark" ? {
-          "--t1": "#F1F5F9",
+          "--t1": "#F8FAFC",
           "--t2": "#CBD5E1",
-          "--t3": "rgba(241,245,249,0.45)",
-          "--card-border": "rgba(255,255,255,0.06)",
+          "--t3": "rgba(241,245,249,0.55)",
+          "--bg-card": "#0B132B",
+          "--bg-inner": "#13213B",
+          "--bg-hover": "rgba(255,255,255,0.07)",
+          "--card-border": "rgba(255,255,255,0.08)",
+          "--border": "rgba(255,255,255,0.08)",
+          "--orange": "#60A5FA",
+          "--orange-dim": "rgba(96,165,250,0.15)",
+          "--orange-border": "rgba(96,165,250,0.30)",
         } as React.CSSProperties : {}),
         ...style,
       }}
@@ -115,7 +122,7 @@ export function CardHeader({
         {icon && <span style={{ display: "flex", color: "var(--orange)", flexShrink: 0 }}>{icon}</span>}
         <div style={{ minWidth: 0 }}>
           <h3 style={{
-            fontFamily:   "Manrope, DM Sans, sans-serif",
+            fontFamily:   "DM Sans, sans-serif",
             fontSize:     size === "sm" ? "0.82rem" : "0.92rem",
             fontWeight:   700,
             color:        "var(--t1)",
@@ -185,7 +192,7 @@ export function KpiCard({
         {icon && <span style={{ color: "var(--t3)" }}>{icon}</span>}
       </div>
       <p style={{
-        fontFamily: "Manrope, DM Sans, sans-serif",
+        fontFamily: "DM Sans, sans-serif",
         fontSize: "1.65rem", fontWeight: 700, color: valueColor,
         letterSpacing: "-0.018em", lineHeight: 1.05, margin: 0,
         fontVariantNumeric: "tabular-nums",

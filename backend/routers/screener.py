@@ -121,6 +121,55 @@ def delete_preset(name: str, user: dict = Depends(get_current_user)) -> Any:
 
 
 # ---------------------------------------------------------------------------
+# Risk-profile screens (LSE bulk fundamentals + price metrics)
+# ---------------------------------------------------------------------------
+@router.get("/profiles")
+def list_profiles(current_user: dict = Depends(get_current_user)) -> Any:
+    """Documented risk-profile screens: every rule with its rationale and sector scope."""
+    from src.pf_engine.screener.profiles import PROFILES
+    return [p.to_dict() for p in PROFILES.values()]
+
+
+@router.post("/profile/{name}")
+def run_profile_screen(name: str, max_stage2: int = 300, current_user: dict = Depends(get_current_user)) -> Any:
+    """
+    Two-stage screen on the London Strategic Edge universe. Saves the survivors as the scorer input
+    (screened_assets.csv). Returns the rule-by-rule funnel so thresholds are discussed on evidence.
+    """
+    from src.pf_engine.screener.profiles import PROFILES, run_profile
+    from .. import lse_fundamentals, price_history
+
+    profile = PROFILES.get(name)
+    if profile is None:
+        raise HTTPException(status_code=404, detail=f"Unknown profile '{name}'.")
+    try:
+        universe = lse_fundamentals.build_universe()
+    except Exception as exc:
+        logger.error("Profile screen: universe unavailable: %s", exc)
+        raise HTTPException(status_code=503, detail="Fundamentals universe unavailable (LSE_API_KEY / LSE service).")
+
+    def loader(tickers: list[str]) -> pd.DataFrame:
+        raw = price_history.download(tickers, period="5y", interval="1d", total_return=True)   # "3y" is not a valid period: price_metrics slices 3y itself
+        return raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw
+
+    from .. import ibkr_contracts
+    exchange_of = dict(zip(universe["symbol"], universe["exchange"]))
+    res = run_profile(universe, profile, price_loader=loader, max_stage2=max(10, min(max_stage2, 600)),
+                      availability=lambda tickers: ibkr_contracts.availability(tickers, exchange_of))
+    out = res["result"]
+    if not out.empty:
+        try:
+            out.to_csv(settings.SCREENED_ASSETS_PATH, index=False)
+        except Exception as exc:
+            logger.warning("Failed to save screened assets: %s", exc)
+    out = out.replace([float("inf"), float("-inf")], None).astype(object).where(out.notna(), None)
+    return {k: v for k, v in res.items() if k != "result"} | {
+        "count": len(out), "assets": out.to_dict(orient="records"),
+        "price_sources": price_history.sources(list(out["symbol"])) if len(out) else {},
+    }
+
+
+# ---------------------------------------------------------------------------
 # POST /screener/run
 # ---------------------------------------------------------------------------
 @router.post("/run")

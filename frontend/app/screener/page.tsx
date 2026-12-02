@@ -172,7 +172,7 @@ export default function ScreenerPage() {
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 28, flexWrap: "wrap", gap: 12 }}>
           <div>
             <p style={{ fontSize: "0.7rem", fontWeight: 500, letterSpacing: "0.06em", color: "var(--t3)", marginBottom: 4 }}>{t.screener.breadcrumb}</p>
-            <h1 style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.6rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.01em", lineHeight: 1.2 }}>{t.screener.pageTitle}</h1>
+            <h1 style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.6rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.01em", lineHeight: 1.2 }}>{t.screener.pageTitle}</h1>
             <p style={{ fontSize: "0.78rem", color: "var(--t3)", marginTop: 4 }}>{t.screener.subtitle}</p>
           </div>
           {!isSimple && (
@@ -286,7 +286,7 @@ export default function ScreenerPage() {
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 20px", borderBottom: "1px solid var(--card-border)" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <SlidersHorizontal size={14} style={{ color: "var(--orange)" }} />
-                    <span style={{ fontSize: "0.82rem", fontWeight: 600, color: "var(--t1)", fontFamily: "Manrope, DM Sans, sans-serif" }}>Criteria Builder</span>
+                    <span style={{ fontSize: "0.82rem", fontWeight: 600, color: "var(--t1)", fontFamily: "DM Sans, sans-serif" }}>Criteria Builder</span>
                     <span style={{ fontSize: "0.6rem", fontWeight: 700, padding: "1px 7px", borderRadius: "9999px", background: "var(--orange-dim)", color: "var(--orange)" }}>{criteria.length}</span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

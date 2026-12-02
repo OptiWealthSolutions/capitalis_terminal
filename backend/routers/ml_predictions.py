@@ -75,7 +75,7 @@ def get_model_status() -> Any:
 # POST /predictions/reload
 # ---------------------------------------------------------------------------
 @router.post("/reload")
-def reload_models() -> Any:
+def reload_models(current_user: dict = Depends(get_current_user)) -> Any:
     """Forces reload of joblib model artifacts from disk."""
     _models.clear()
     loaded = list(_load_models().keys())

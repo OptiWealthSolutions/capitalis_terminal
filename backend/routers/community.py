@@ -193,8 +193,9 @@ def get_leaderboard(
     import json as _json
     import sqlite3 as _sq3
     from pathlib import Path as _P
-    import yfinance as _yf
     import numpy as _np
+
+    from ..price_history import download as download_history
 
     from ..cache.memory_cache import cache as _cache
 
@@ -250,9 +251,7 @@ def get_leaderboard(
         if all_tickers:
             try:
                 # Batch fetch last 5d closes, take last
-                hist = _yf.download(
-                    tickers=all_tickers, period="5d", progress=False, auto_adjust=True,
-                )
+                hist = download_history(all_tickers, period="5d")
                 if hist is not None and not hist.empty:
                     closes = hist["Close"] if "Close" in getattr(hist, "columns", []) else hist
                     if hasattr(closes, "iloc"):

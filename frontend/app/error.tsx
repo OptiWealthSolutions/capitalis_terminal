@@ -37,7 +37,7 @@ export default function Error({
           fontSize: "0.95rem",
           fontWeight: 600,
           color: "var(--t1)",
-          fontFamily: "Manrope, DM Sans, sans-serif",
+          fontFamily: "DM Sans, sans-serif",
           marginBottom: 4,
         }}>
           Something went wrong

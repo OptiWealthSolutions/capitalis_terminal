@@ -24,7 +24,7 @@ interface TopBarProps {
 }
 
 export default function TopBar({ onMenuToggle: _onMenuToggle }: TopBarProps) {
-  const { theme, toggle } = useTheme();
+  const { theme, toggle, mounted } = useTheme();
   const { t, locale, setLocale } = useI18n();
   const { mode, toggleMode, openProfileModal } = useInvestorMode();
   const { user, logout } = useAuth();
@@ -156,15 +156,20 @@ export default function TopBar({ onMenuToggle: _onMenuToggle }: TopBarProps) {
         {/* Theme toggle */}
         <button
           onClick={toggle}
-          title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-          aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+          title={mounted ? (theme === "dark" ? "Switch to light theme" : "Switch to dark theme") : "Switch theme"}
+          aria-label={mounted ? (theme === "dark" ? "Switch to light theme" : "Switch to dark theme") : "Switch theme"}
           className="topbar-pill-btn flex items-center justify-center"
           style={{
             width: 28, height: 28, borderRadius: 999,
             color: "var(--t2)",
           }}
+          suppressHydrationWarning
         >
-          {theme === "dark" ? <Sun size={12} /> : <Moon size={12} />}
+          {mounted ? (
+            theme === "dark" ? <Sun size={12} /> : <Moon size={12} />
+          ) : (
+            <Sun size={12} />
+          )}
         </button>
 
         {/* ── Account cluster — avatar / plan / logout ── */}

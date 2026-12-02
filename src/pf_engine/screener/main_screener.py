@@ -331,22 +331,28 @@ class Screener:
         return df
 
     def _get_or_build_universe(self) -> pd.DataFrame:
-        if _universe_is_fresh():
-            cached = _load_universe_cache()
-            if cached is not None and not cached.empty:
-                logger.info("SCREENER: cached universe (%d tickers)", len(cached))
-                return cached
+        cached = _load_universe_cache()
+        if cached is not None and not cached.empty and len(cached) >= 100:
+            logger.info("SCREENER: cached universe (%d tickers)", len(cached))
+            return cached
 
-        logger.info("SCREENER: building fresh universe from yfinance (this takes ~15s)")
+        fallback = self._fallback_csv_screen()
+        if not fallback.empty and len(fallback) >= 50:
+            logger.info("SCREENER: using scored universe fallback (%d tickers)", len(fallback))
+            return fallback
+
+        logger.info("SCREENER: building fresh universe from yfinance")
         tickers = _get_ticker_universe()
         if not tickers:
-            logger.error("SCREENER: could not fetch ticker universe, trying CSV fallback")
-            return self._fallback_csv_screen()
+            logger.warning("SCREENER: could not fetch ticker universe")
+            return fallback if not fallback.empty else (cached if cached is not None else pd.DataFrame())
 
-        df = _fetch_parallel(tickers)
-        if not df.empty:
+        df = _fetch_parallel(tickers, max_workers=10)
+        if not df.empty and len(df) >= 50:
             _save_universe_cache(df)
-        return df
+            return df
+
+        return fallback if not fallback.empty else (cached if cached is not None else pd.DataFrame())
 
     def _apply_filters(self, df: pd.DataFrame, rules: dict) -> pd.DataFrame:
         for metric, crit in rules.items():

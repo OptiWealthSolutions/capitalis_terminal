@@ -9,7 +9,7 @@ import toast from "react-hot-toast";
 import { showUpgradeModal } from "@/lib/upgradeModal";
 
 // In prod (static export): NEXT_PUBLIC_API_URL=https://api.capitalis.io → calls backend directly
-// In dev: no env var set → "/api" is proxied by Next.js rewrite to localhost:8000
+// In dev: no env var set → "/api" is proxied by Next.js rewrite to localhost:8001
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL
   ? `${process.env.NEXT_PUBLIC_API_URL}/api`
   : "/api";
@@ -42,6 +42,7 @@ apiClient.interceptors.request.use((config) => {
 // ---------------------------------------------------------------------------
 const IS_PROD = process.env.NODE_ENV === "production";
 export const GENERIC_ERROR_MSG = "Erreur, impossible de charger";
+let lastRateLimitToast = 0;
 
 /** Safe error message — returns generic message in production, detail in dev. */
 export function errMsg(detail?: string | null): string {
@@ -51,10 +52,16 @@ export function errMsg(detail?: string | null): string {
 
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => response,
-  (error: AxiosError<{ detail?: string; status?: string }>) => {
+  (error: AxiosError<{ detail?: string | any[]; status?: string }>) => {
     if (error.response) {
       const status = error.response.status;
-      const detail = error.response.data?.detail ?? "An unexpected error occurred.";
+      const rawDetail = error.response.data?.detail;
+      const detail = typeof rawDetail === "string"
+        ? rawDetail
+        : Array.isArray(rawDetail)
+          ? rawDetail.map((d: any) => d.msg || JSON.stringify(d)).join(", ")
+          : "An unexpected error occurred.";
+      error.message = detail;
 
       if (status === 401) {
         if (typeof window !== "undefined") {
@@ -74,7 +81,11 @@ apiClient.interceptors.response.use(
           suggestedPlan,
         });
       } else if (status === 429) {
-        toast.error(IS_PROD ? GENERIC_ERROR_MSG : "Rate limit reached. Please wait before retrying.");
+        const now = Date.now();
+        if (now - lastRateLimitToast > 4000) {
+          lastRateLimitToast = now;
+          toast.error(IS_PROD ? GENERIC_ERROR_MSG : "Rate limit reached. Please wait before retrying.");
+        }
       } else if (status >= 500) {
         if (IS_PROD) {
           console.error("[api]", status, detail);

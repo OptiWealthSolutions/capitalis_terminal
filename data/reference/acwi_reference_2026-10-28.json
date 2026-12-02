@@ -1,0 +1,197 @@
+{
+ "_source": "iShares MSCI ACWI ETF, latest-holdings.csv, https://www.ishares.com/us/products/239600/ishares-msci-acwi-etf/latest-holdings.csv",
+ "_as_of": "2026-10-28",
+ "_n_equities": 2195,
+ "_note": "Equity rows only, weights renormalised to 100% (equity total 98.85%).",
+ "location": {
+  "United States": 0.6551,
+  "Japan": 0.0508,
+  "Taiwan": 0.0334,
+  "Canada": 0.0308,
+  "United Kingdom": 0.0306,
+  "Korea (South)": 0.0226,
+  "Switzerland": 0.02,
+  "France": 0.0189,
+  "Germany": 0.0188,
+  "China": 0.0178,
+  "Australia": 0.0141,
+  "Netherlands": 0.0118,
+  "India": 0.0112,
+  "Spain": 0.0081,
+  "Sweden": 0.0077,
+  "Italy": 0.0066,
+  "Hong Kong": 0.0038,
+  "Singapore": 0.0037,
+  "Denmark": 0.0035,
+  "South Africa": 0.0032,
+  "Belgium": 0.0025,
+  "Saudi Arabia": 0.0025,
+  "Finland": 0.0022,
+  "Israel": 0.0022,
+  "Brazil": 0.004,
+  "Mexico": 0.0018,
+  "Norway": 0.0014,
+  "United Arab Emirates": 0.0013,
+  "Poland": 0.0011,
+  "Thailand": 0.0011,
+  "Ireland": 0.0009,
+  "Austria": 0.0008,
+  "Indonesia": 0.0006,
+  "Greece": 0.0005,
+  "Kuwait": 0.0005,
+  "Malaysia": 0.0005,
+  "Peru": 0.0005,
+  "Portugal": 0.0005,
+  "Hungary": 0.0004,
+  "New Zealand": 0.0004,
+  "Qatar": 0.0004,
+  "Chile": 0.0003,
+  "Turkey": 0.0003,
+  "Colombia": 0.0002,
+  "Czech Republic": 0.0001,
+  "Philippines": 0.0001
+ },
+ "sector": {
+  "Information Technology": 0.3253,
+  "Financials": 0.1616,
+  "Industrials": 0.1018,
+  "Health Care": 0.0897,
+  "Consumer Discretionary": 0.0856,
+  "Communication": 0.0737,
+  "Consumer Staples": 0.0484,
+  "Energy": 0.0427,
+  "Materials": 0.0339,
+  "Utilities": 0.0229,
+  "Real Estate": 0.0145
+ },
+ "currency": {
+  "USD": 0.6606,
+  "EUR": 0.0709,
+  "JPY": 0.0508,
+  "TWD": 0.0334,
+  "CAD": 0.0308,
+  "GBP": 0.0298,
+  "KRW": 0.0226,
+  "CHF": 0.02,
+  "HKD": 0.0196,
+  "AUD": 0.0141,
+  "INR": 0.0112,
+  "SEK": 0.0068,
+  "DKK": 0.0035,
+  "BRL": 0.0035,
+  "SGD": 0.0033,
+  "ZAR": 0.0032,
+  "SAR": 0.0025,
+  "MXN": 0.0018,
+  "ILS": 0.0016,
+  "NOK": 0.0014,
+  "AED": 0.0013,
+  "PLN": 0.0011,
+  "THB": 0.0011,
+  "CNY": 0.001,
+  "IDR": 0.0006
+ },
+ "holdings_gics": {
+  "SAN.MC": [
+   "Financials",
+   "Spain",
+   "EUR"
+  ],
+  "ULTA": [
+   "Consumer Discretionary",
+   "United States",
+   "USD"
+  ],
+  "GOOGL": [
+   "Communication",
+   "United States",
+   "USD"
+  ],
+  "COP": [
+   "Energy",
+   "United States",
+   "USD"
+  ],
+  "TSM": [
+   "Information Technology",
+   "Taiwan",
+   "TWD"
+  ],
+  "SE": [
+   "Consumer Discretionary",
+   "Singapore",
+   "USD"
+  ],
+  "HD": [
+   "Consumer Discretionary",
+   "United States",
+   "USD"
+  ],
+  "UMC": [
+   "Information Technology",
+   "Taiwan",
+   "TWD"
+  ],
+  "MFC.TO": [
+   "Financials",
+   "Canada",
+   "CAD"
+  ],
+  "SAP": [
+   "Information Technology",
+   "Germany",
+   "EUR"
+  ],
+  "MFG": [
+   "Financials",
+   "Japan",
+   "JPY"
+  ],
+  "NEM": [
+   "Materials",
+   "United States",
+   "USD"
+  ],
+  "FCX": [
+   "Materials",
+   "United States",
+   "USD"
+  ],
+  "MRK": [
+   "Health Care",
+   "United States",
+   "USD"
+  ],
+  "ALL": [
+   "Financials",
+   "United States",
+   "USD"
+  ],
+  "EQNR": [
+   "Energy",
+   "Norway",
+   "NOK"
+  ],
+  "TECK": [
+   "Materials",
+   "Canada",
+   "CAD"
+  ],
+  "FAF": [
+   "Financials",
+   "United States",
+   "USD"
+  ],
+  "HWDN.L": [
+   "Industrials",
+   "United Kingdom",
+   "GBP"
+  ],
+  "IMI.L": [
+   "Industrials",
+   "United Kingdom",
+   "GBP"
+  ]
+ },
+ "_holdings_note": "Sector, country and market currency from the ACWI file for 17 lines; FAF, HWDN.L and IMI.L are not ACWI members (classification assigned by Capitalis: title insurance, trade distribution, flow-control engineering)."
+}

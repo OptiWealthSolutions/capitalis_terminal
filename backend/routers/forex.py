@@ -5,16 +5,15 @@ Endpoints: watchlist, FX indices (base-100), yield curves, correlations, retail 
 
 import os
 import logging
-import concurrent.futures
 from typing import Any
 
 import numpy as np
 import pandas as pd
-import yfinance as yf
 import requests
 from fastapi import APIRouter, HTTPException
 
 from ..cache.memory_cache import cache
+from ..price_history import download as download_history
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -93,21 +92,11 @@ def _safe_float(v: Any) -> float | None:
 
 
 def _download_closes(ticker_map: dict[str, str], period: str = "1y") -> pd.DataFrame:
-    """Download closes for a label->ticker map via parallel Ticker.history() calls."""
-    def _fetch(item: tuple) -> tuple:
-        label, sym = item
-        try:
-            s = yf.Ticker(sym).history(period=period, interval="1d")["Close"].dropna()
-            s.name = label
-            return label, s
-        except Exception as exc:
-            logger.warning("yfinance fetch failed for %s (%s): %s", label, sym, exc)
-            return label, pd.Series(dtype=float, name=label)
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
-        fetched = dict(ex.map(_fetch, ticker_map.items()))
-
-    return pd.DataFrame(fetched).sort_index()
+    """Closes for a label->ticker map (backend.price_history: LSE -> yfinance -> local DB)."""
+    raw = download_history(list(dict.fromkeys(ticker_map.values())), period=period)
+    close = raw["Close"] if not raw.empty else pd.DataFrame()
+    out = pd.DataFrame({label: close[sym.upper()] for label, sym in ticker_map.items() if sym.upper() in close.columns})
+    return out.reindex(columns=list(ticker_map)).sort_index()
 
 
 # ---------------------------------------------------------------------------

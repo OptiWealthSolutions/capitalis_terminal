@@ -1,0 +1,152 @@
+{
+ "_doc": "Events that can change a line of the IBKR accounts. Every fact carries its source and a quote found on that page (checked 2026-10-30). Earnings dates come from docs/ORDRES_IBKR_2026-10-28.md; 'confirme' false = issuer has not published the date.",
+ "resultats": [
+  {
+   "ticker": "GOOGL",
+   "date": "2026-10-28",
+   "moment": "après clôture",
+   "confirme": true
+  },
+  {
+   "ticker": "MRK",
+   "date": "2026-10-29",
+   "moment": "avant ouverture",
+   "confirme": true
+  },
+  {
+   "ticker": "TECK",
+   "date": "2026-10-29",
+   "moment": "avant ouverture",
+   "confirme": true
+  },
+  {
+   "ticker": "ALL",
+   "date": "2026-11-04",
+   "moment": "après clôture",
+   "confirme": true
+  },
+  {
+   "ticker": "MFC.TO",
+   "date": "2026-11-04",
+   "moment": "après clôture",
+   "confirme": true
+  },
+  {
+   "ticker": "COP",
+   "date": "2026-11-05",
+   "moment": "avant ouverture",
+   "confirme": true
+  },
+  {
+   "ticker": "HWDN.L",
+   "date": "2026-11-05",
+   "moment": "mise à jour de trading",
+   "confirme": true
+  },
+  {
+   "ticker": "IMI.L",
+   "date": "2026-11-05",
+   "moment": "début novembre",
+   "confirme": false
+  },
+  {
+   "ticker": "SE",
+   "date": "2026-11-11",
+   "moment": "vers le 11/11",
+   "confirme": false
+  },
+  {
+   "ticker": "MFG",
+   "date": "2026-11-13",
+   "moment": "vers le 13/11",
+   "confirme": false
+  },
+  {
+   "ticker": "HD",
+   "date": "2026-11-17",
+   "moment": "vers le 17/11",
+   "confirme": false
+  },
+  {
+   "ticker": "ULTA",
+   "date": "2026-11-26",
+   "moment": "vers le 26/11",
+   "confirme": false
+  }
+ ],
+ "operations": [
+  {
+   "id": "teck_anglo_2025",
+   "ticker": "TECK",
+   "titre": "Fusion entre égaux Anglo American - Teck (Anglo Teck plc)",
+   "statut": "en attente de l'autorisation chinoise (SAMR)",
+   "parite": 1.3301,
+   "action_recue": "AAL.L",
+   "dividende_special_usd_par_action_anglo": 4.19,
+   "fenetre_cloture": [
+    "2026-09-01",
+    "2027-03-31"
+   ],
+   "faits": [
+    {
+     "fait": "Chaque action Teck (A ou B) sera échangée contre 1,3301 action ordinaire Anglo American.",
+     "source": "https://www.sec.gov/Archives/edgar/data/886986/000088698626000004/teck-20251231xexx993mda.htm",
+     "citation": "Anglo American will issue 1.3301 ordinary shares"
+    },
+    {
+     "fait": "Anglo American versera avant la clôture un dividende spécial de 4,5 Md$ (environ 4,19 $ par action) à ses seuls actionnaires ; Anglo Teck aura sa cotation principale à Londres, et des cotations à Johannesburg, Toronto et New York.",
+     "source": "https://www.angloamerican.com/media/press-releases/2025/09-09-2025",
+     "citation": "primary listing on LSE, listings on JSE, TSX and NYSE"
+    },
+    {
+     "fait": "Autorisation du gouvernement canadien (Investment Canada Act) obtenue le 15 décembre 2025, après l'approbation des actionnaires des deux sociétés.",
+     "source": "https://www.sec.gov/Archives/edgar/data/0000886986/000095014226002158/eh260811108_ex9901.htm",
+     "citation": "received regulatory approval from the Government of Canada under the Investment Canada Act"
+    },
+    {
+     "fait": "Clôture conditionnée à la dernière autorisation réglementaire, attendue entre septembre 2026 et mars 2027.",
+     "source": "https://www.angloamerican.com/media/press-releases/2026/30-07-2026b",
+     "citation": "expected within the originally announced timeline of between September 2026 and March 2027"
+    },
+    {
+     "fait": "Le 29/10/2026, Teck confirme que l'opération reste dans le calendrier de 12 à 18 mois après l'annonce.",
+     "source": "https://www.teck.com/news/news-releases/2026/teck-reports-unaudited-third-quarter-results-for-2026",
+     "citation": "remains on track to close within the originally stated 12"
+    },
+    {
+     "fait": "Selon des sources de presse, le régulateur chinois (SAMR) demande des engagements d'approvisionnement en concentré de cuivre ; Anglo American évoque de bons progrès.",
+     "source": "https://www.mining.com/web/china-demands-copper-supply-commitments-for-anglo-teck-merger-approval-sources-say/",
+     "citation": "working constructively with the Chinese regulator, SAMR"
+    }
+   ],
+   "a_surveiller": [
+    "Décision de la SAMR (autorisation, conditions ou refus)",
+    "Date de clôture et date de versement du dividende spécial Anglo",
+    "Ligne reçue chez IBKR après la clôture (cotation New York ou Londres) et sa devise"
+   ],
+   "decision": "Conserver Teck jusqu'à la clôture : l'échange est automatique. Après la clôture, la ligne devient Anglo Teck (cuivre, minerai de fer, zinc) ; refaire la recherche qualitative sur Anglo Teck avant tout renforcement."
+  },
+  {
+   "id": "teck_hvc_greve_2026",
+   "ticker": "TECK",
+   "titre": "Grève à Highland Valley Copper (syndicat USW, environ 1 200 salariés)",
+   "statut": "en cours depuis le 24/10/2026 ; production réduite",
+   "fenetre_cloture": [
+    "2026-10-24",
+    "2027-01-24"
+   ],
+   "faits": [
+    {
+     "fait": "Les salariés ont cessé le travail le samedi 24 octobre ; l'exploitation continue à capacité réduite.",
+     "source": "https://www.cp24.com/news/canada/2026/10/26/workers-strike-at-teck-resources-highland-valley-copper-operations/",
+     "citation": "operations are continuing at a reduced capacity"
+    }
+   ],
+   "a_surveiller": [
+    "Accord collectif",
+    "Si la grève dure au-delà du 24/01/2027 : critère de rupture atteint, refaire la recherche"
+   ],
+   "decision": "Conserver ; revoir le 24/01/2027 au plus tard."
+  }
+ ]
+}

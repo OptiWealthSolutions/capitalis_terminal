@@ -66,16 +66,18 @@ def get_macro_indicators() -> Any:
             "GB10YR=X": ["UK_10Y", "UK_Rate", "GB_Rate", "UK"],
             "CA10YR=X": ["CA_10Y", "Canada_Rate", "CA_Rate", "Canada"]
         }
+        from ..price_history import download as download_history
         for ticker, possible_keys in fallback_mapping.items():
             target_key = next((k for k in possible_keys if k in data), possible_keys[0])
             if data.get(target_key) is None or pd.isna(data.get(target_key, np.nan)):
                 try:
-                    hist = yf.download(ticker, period="5d", progress=False)
-                    if not hist.empty:
-                        val = hist["Close"].iloc[-1]
-                        data[target_key] = round(float(val.iloc[0] if isinstance(val, pd.Series) else val), 4)
+                    hist = download_history(ticker, period="5d")
+                    if not hist.empty and "Close" in hist:
+                        c = hist["Close"].squeeze().dropna()
+                        if not c.empty:
+                            data[target_key] = round(float(c.iloc[-1]), 4)
                 except Exception as e:
-                    logger.warning("Fallback YFinance échoué pour %s: %s", ticker, e)
+                    logger.warning("Fallback price_history échoué pour %s: %s", ticker, e)
 
         # Purge stricte des valeurs non-finies pour la sérialisation JSON
         for k, v in list(data.items()):
@@ -110,20 +112,20 @@ def get_market_data() -> Any:
         "OIL": "CL=F",
     }
 
-    def _fetch_one(item: tuple) -> tuple:
-        label, sym = item
-        try:
-            df = yf.Ticker(sym).history(period="5y", interval="1d")
-            s = df["Close"].dropna()
-            s.name = label
-            return label, s
-        except Exception as exc:
-            logger.warning("yfinance fetch failed for %s (%s): %s", label, sym, exc)
-            return label, pd.Series(dtype=float, name=label)
-
     try:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
-            fetched = dict(ex.map(_fetch_one, tickers.items()))
+        from ..price_history import download as download_history
+        raw = download_history(list(tickers.values()), period="5y", interval="1d")
+        fetched: dict[str, pd.Series] = {}
+        close_df = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw[["Close"]] if not raw.empty else pd.DataFrame()
+        for label, sym in tickers.items():
+            if sym in close_df.columns:
+                s = close_df[sym].dropna()
+            elif len(tickers) == 1 and "Close" in close_df.columns:
+                s = close_df["Close"].dropna()
+            else:
+                s = pd.Series(dtype=float)
+            s.name = label
+            fetched[label] = s
 
         close = pd.DataFrame(fetched).sort_index()
         # Ensure DatetimeIndex (empty Series fallback produces RangeIndex)
@@ -301,8 +303,32 @@ def get_macro_news(limit: int = Query(default=15, ge=1, le=50)) -> Any:
     try:
         articles = fetch_macro_news(api_key=api_key, limit=limit) or []
     except Exception as exc:
-        logger.error("Alpha Vantage news error: %s", exc, exc_info=True)
-        raise HTTPException(status_code=503, detail="News feed unavailable.")
+        logger.warning("Alpha Vantage news error: %s", exc)
+        articles = []
 
-    cache.set(key, articles, ttl=NEWS_TTL)
+    if not articles:
+        try:
+            import requests
+            from datetime import datetime, timezone
+            resp = requests.get(
+                "https://query2.finance.yahoo.com/v1/finance/search",
+                params={"q": "stock market", "quotesCount": 0, "newsCount": limit},
+                headers={"User-Agent": "Mozilla/5.0"},
+                timeout=8,
+            )
+            if resp.status_code == 200:
+                for item in resp.json().get("news", [])[:limit]:
+                    ts = item.get("providerPublishTime") or 0
+                    pub_str = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y%m%dT%H%M%S") if ts else ""
+                    articles.append({
+                        "title": item.get("title", ""),
+                        "url": item.get("link", ""),
+                        "source": item.get("publisher", ""),
+                        "time_published": pub_str,
+                        "overall_sentiment_label": "Neutral",
+                    })
+        except Exception as exc:
+            logger.warning("Yahoo macro news fallback error: %s", exc)
+
+    cache.set(key, articles, ttl=NEWS_TTL if articles else 60)
     return articles

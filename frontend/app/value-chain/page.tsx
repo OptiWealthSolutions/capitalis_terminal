@@ -186,7 +186,7 @@ function KpiStrip({
       <Card variant="dark" pad="lg" style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
         <SectionLabel>Fear / Greed</SectionLabel>
         <div style={{
-          fontFamily: "Manrope, sans-serif", fontSize: "1.85rem", fontWeight: 700,
+          fontFamily: "DM Sans, sans-serif", fontSize: "1.85rem", fontWeight: 700,
           color: fg.color, letterSpacing: "-0.02em", lineHeight: 1,
           fontVariantNumeric: "tabular-nums",
         }}>
@@ -199,7 +199,7 @@ function KpiStrip({
       <Card variant="default" pad="lg" style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
         <SectionLabel>Advancers / Decliners</SectionLabel>
         <div style={{
-          fontFamily: "Manrope, sans-serif", fontSize: "1.65rem", fontWeight: 700,
+          fontFamily: "DM Sans, sans-serif", fontSize: "1.65rem", fontWeight: 700,
           color: (breadth?.ad_ratio ?? 1) >= 1 ? "var(--green)" : "var(--red)",
           letterSpacing: "-0.02em", lineHeight: 1,
           fontVariantNumeric: "tabular-nums",
@@ -226,7 +226,7 @@ function KpiStrip({
       <Card variant="default" pad="lg" style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
         <SectionLabel>Volatility (VIX)</SectionLabel>
         <div style={{
-          fontFamily: "Manrope, sans-serif", fontSize: "1.65rem", fontWeight: 700,
+          fontFamily: "DM Sans, sans-serif", fontSize: "1.65rem", fontWeight: 700,
           color: (breadth?.vix ?? 0) < 16
             ? "var(--green)" : (breadth?.vix ?? 0) < 25
             ? "var(--t1)" : "var(--red)",
@@ -248,7 +248,7 @@ function KpiStrip({
         {mostActive ? (
           <>
             <div style={{
-              fontFamily: "Manrope, sans-serif", fontSize: "1.05rem", fontWeight: 700,
+              fontFamily: "DM Sans, sans-serif", fontSize: "1.05rem", fontWeight: 700,
               color: "var(--t1)", letterSpacing: "-0.01em", lineHeight: 1.2,
             }}>
               {mostActive.sector}
@@ -270,7 +270,7 @@ function KpiStrip({
       <Card variant="dark" pad="lg" style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
         <SectionLabel>Market Regime</SectionLabel>
         <div style={{
-          fontFamily: "Manrope, sans-serif", fontSize: "1.65rem", fontWeight: 700,
+          fontFamily: "DM Sans, sans-serif", fontSize: "1.65rem", fontWeight: 700,
           color: "var(--orange)", letterSpacing: "-0.02em", lineHeight: 1,
         }}>
           {regimeLabel}
@@ -344,7 +344,7 @@ function SectorCard({ s, isExpanded, onToggle }: {
             {s.etf}
           </div>
           <div style={{
-            fontFamily: "Manrope, sans-serif",
+            fontFamily: "DM Sans, sans-serif",
             fontSize: "0.88rem", fontWeight: 700, color: "var(--t1)",
             lineHeight: 1.2, letterSpacing: "-0.005em",
           }}>
@@ -353,7 +353,7 @@ function SectorCard({ s, isExpanded, onToggle }: {
         </div>
         <div style={{ textAlign: "right", flexShrink: 0 }}>
           <div style={{
-            fontFamily: "Manrope, sans-serif",
+            fontFamily: "DM Sans, sans-serif",
             fontSize: "1.05rem", fontWeight: 700, color: pctColor(chg1d),
             fontVariantNumeric: "tabular-nums", lineHeight: 1,
           }}>
@@ -456,7 +456,7 @@ function SectorsPanel({ sectors }: { sectors: SectorData[] }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div>
         <h2 style={{
-          fontFamily: "Manrope, sans-serif",
+          fontFamily: "DM Sans, sans-serif",
           fontSize: "1rem", fontWeight: 700, color: "var(--t1)",
           letterSpacing: "-0.01em", margin: 0, marginBottom: 4,
         }}>
@@ -506,7 +506,7 @@ function MoverRow({ s, rank }: { s: SectorData; rank: number }) {
         fontSize: "0.78rem", fontWeight: 700,
         color: pctColor(s.change_1d_pct),
         fontVariantNumeric: "tabular-nums",
-        fontFamily: "Manrope, sans-serif",
+        fontFamily: "DM Sans, sans-serif",
       }}>
         {fmtPct(s.change_1d_pct)}
       </span>
@@ -651,7 +651,7 @@ function IndicesView({ overview }: { overview: OverviewData | undefined }) {
                       <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.005em" }}>{idx.label}</div>
                       <div style={{ fontSize: "0.58rem", color: "var(--t3)", fontVariantNumeric: "tabular-nums", marginTop: 1 }}>{idx.symbol}</div>
                     </div>
-                    <div style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.95rem", fontWeight: 700, color: "var(--t1)", fontVariantNumeric: "tabular-nums", textAlign: "right", minWidth: 80 }}>
+                    <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.95rem", fontWeight: 700, color: "var(--t1)", fontVariantNumeric: "tabular-nums", textAlign: "right", minWidth: 80 }}>
                       {idx.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                     </div>
                     <div style={{ fontWeight: 700, fontSize: "0.78rem", color: pctColor(c1d), fontVariantNumeric: "tabular-nums", textAlign: "right", minWidth: 56 }}>
@@ -691,7 +691,7 @@ function MacroView({ macro }: { macro: MacroData | undefined }) {
         <Card variant="dark" pad="md" style={{ display: "flex", alignItems: "center", gap: 20 }}>
           <div>
             <SectionLabel>Yield Curve (10Y – 3M)</SectionLabel>
-            <div style={{ fontFamily: "Manrope, sans-serif", fontSize: "1.65rem", fontWeight: 700, color: macro.inverted ? "var(--red)" : "var(--green)", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em", marginTop: 4 }}>
+            <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.65rem", fontWeight: 700, color: macro.inverted ? "var(--red)" : "var(--green)", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em", marginTop: 4 }}>
               {macro.curve_spread > 0 ? "+" : ""}{macro.curve_spread.toFixed(2)}%
             </div>
           </div>
@@ -729,7 +729,7 @@ function MacroView({ macro }: { macro: MacroData | undefined }) {
                     </div>
                     <SparkInline data={m.spark} color={m.change_1m_pct >= 0 ? "var(--green)" : "var(--red)"} />
                   </div>
-                  <div style={{ fontFamily: "Manrope, sans-serif", fontSize: "1.15rem", fontWeight: 700, color: "var(--t1)", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em", marginBottom: 8 }}>
+                  <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.15rem", fontWeight: 700, color: "var(--t1)", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em", marginBottom: 8 }}>
                     {m.price.toLocaleString(undefined, { maximumFractionDigits: m.price < 10 ? 4 : m.price < 100 ? 2 : 0 })}
                   </div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -789,7 +789,7 @@ function InternalsView({ breadth, overview }: { breadth: BreadthData | undefined
               strokeWidth={10} strokeLinecap="round" />
           </svg>
           <div style={{ position: "absolute", bottom: 0, left: "50%", transform: "translateX(-50%)", textAlign: "center" }}>
-            <div style={{ fontFamily: "Manrope, sans-serif", fontSize: "1.85rem", fontWeight: 700, color: fg.color, lineHeight: 1, letterSpacing: "-0.02em" }}>{fg.score}</div>
+            <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.85rem", fontWeight: 700, color: fg.color, lineHeight: 1, letterSpacing: "-0.02em" }}>{fg.score}</div>
           </div>
         </div>
         <div style={{ fontSize: "0.82rem", fontWeight: 700, color: fg.color, letterSpacing: "0.02em" }}>{fg.label}</div>
@@ -803,7 +803,7 @@ function InternalsView({ breadth, overview }: { breadth: BreadthData | undefined
       {/* Yield Curve */}
       <Card variant="dark" pad="lg" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <SectionLabel>Yield Curve</SectionLabel>
-        <div style={{ fontFamily: "Manrope, sans-serif", fontSize: "1.65rem", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1, color: breadth?.yield_spread != null ? (breadth.yield_spread < 0 ? "var(--red)" : "var(--green)") : "var(--t3)" }}>
+        <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.65rem", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1, color: breadth?.yield_spread != null ? (breadth.yield_spread < 0 ? "var(--red)" : "var(--green)") : "var(--t3)" }}>
           {breadth?.yield_spread != null ? `${breadth.yield_spread > 0 ? "+" : ""}${breadth.yield_spread.toFixed(2)}%` : "—"}
         </div>
         <div style={{ fontSize: "0.68rem", color: "var(--t3)" }}>10Y – 3M spread</div>
@@ -831,7 +831,7 @@ function InternalsView({ breadth, overview }: { breadth: BreadthData | undefined
       <Card variant="dark" pad="lg" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <SectionLabel>Market Stress Score</SectionLabel>
         <div style={{ display: "flex", alignItems: "flex-end", gap: 10 }}>
-          <div style={{ fontFamily: "Manrope, sans-serif", fontSize: "1.85rem", fontWeight: 700, color: stressScore >= 75 ? "var(--red)" : stressScore >= 50 ? "var(--orange)" : stressScore >= 25 ? "var(--t1)" : "var(--green)", letterSpacing: "-0.02em", lineHeight: 1 }}>
+          <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.85rem", fontWeight: 700, color: stressScore >= 75 ? "var(--red)" : stressScore >= 50 ? "var(--orange)" : stressScore >= 25 ? "var(--t1)" : "var(--green)", letterSpacing: "-0.02em", lineHeight: 1 }}>
             {stressScore.toFixed(0)}
           </div>
           <div style={{ fontSize: "0.72rem", color: "var(--t3)", marginBottom: 4 }}>{overview?.stress?.regime ?? "—"}</div>
@@ -855,7 +855,7 @@ function InternalsView({ breadth, overview }: { breadth: BreadthData | undefined
       {/* A/D Breadth */}
       <Card variant="default" pad="lg" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <SectionLabel>Advancers / Decliners</SectionLabel>
-        <div style={{ fontFamily: "Manrope, sans-serif", fontSize: "1.65rem", fontWeight: 700, color: (breadth?.ad_ratio ?? 1) >= 1 ? "var(--green)" : "var(--red)", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em", lineHeight: 1 }}>
+        <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.65rem", fontWeight: 700, color: (breadth?.ad_ratio ?? 1) >= 1 ? "var(--green)" : "var(--red)", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em", lineHeight: 1 }}>
           {breadth?.advancing ?? 0} <span style={{ fontSize: "0.9rem", color: "var(--t3)", fontWeight: 500 }}>vs</span> {breadth?.declining ?? 0}
         </div>
         <div style={{ height: 6, background: "var(--bg-inner)", borderRadius: 3, overflow: "hidden" }}>
@@ -874,7 +874,7 @@ function InternalsView({ breadth, overview }: { breadth: BreadthData | undefined
       {/* RSI Overview */}
       <Card variant="default" pad="lg" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <SectionLabel>Market RSI (avg)</SectionLabel>
-        <div style={{ fontFamily: "Manrope, sans-serif", fontSize: "1.65rem", fontWeight: 700, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em", lineHeight: 1,
+        <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.65rem", fontWeight: 700, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em", lineHeight: 1,
           color: (breadth?.avg_rsi_14 ?? 50) > 70 ? "var(--red)" : (breadth?.avg_rsi_14 ?? 50) < 30 ? "var(--green)" : "var(--t1)" }}>
           {breadth?.avg_rsi_14 != null ? breadth.avg_rsi_14.toFixed(1) : "—"}
         </div>
@@ -903,13 +903,13 @@ function InternalsView({ breadth, overview }: { breadth: BreadthData | undefined
         <div style={{ display: "flex", gap: 16 }}>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: "var(--green)", marginBottom: 4 }}>Bullish</div>
-            <div style={{ fontFamily: "Manrope, sans-serif", fontSize: "1.65rem", fontWeight: 700, color: "var(--green)", lineHeight: 1, letterSpacing: "-0.02em" }}>{breadth?.bullish ?? 0}</div>
+            <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.65rem", fontWeight: 700, color: "var(--green)", lineHeight: 1, letterSpacing: "-0.02em" }}>{breadth?.bullish ?? 0}</div>
             <div style={{ fontSize: "0.62rem", color: "var(--t3)", marginTop: 2 }}>above 200MA + up 1M</div>
           </div>
           <div style={{ width: 1, background: "var(--card-border)" }} />
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: "var(--red)", marginBottom: 4 }}>Bearish</div>
-            <div style={{ fontFamily: "Manrope, sans-serif", fontSize: "1.65rem", fontWeight: 700, color: "var(--red)", lineHeight: 1, letterSpacing: "-0.02em" }}>{breadth?.bearish ?? 0}</div>
+            <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.65rem", fontWeight: 700, color: "var(--red)", lineHeight: 1, letterSpacing: "-0.02em" }}>{breadth?.bearish ?? 0}</div>
             <div style={{ fontSize: "0.62rem", color: "var(--t3)", marginTop: 2 }}>below 200MA + down 1M</div>
           </div>
         </div>
@@ -975,7 +975,7 @@ export default function MarketsDiscoveryPage() {
       }}>
         <div>
           <h1 style={{
-            fontFamily: "Manrope, sans-serif",
+            fontFamily: "DM Sans, sans-serif",
             fontSize: "1.85rem", fontWeight: 700,
             color: "var(--t1)", letterSpacing: "-0.018em", lineHeight: 1.15,
             marginBottom: 4, marginTop: 0,

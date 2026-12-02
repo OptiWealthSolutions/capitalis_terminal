@@ -180,7 +180,7 @@ function ShareReady({
         <LinkIcon size={14} style={{ color: "var(--t3)", flexShrink: 0 }} />
         <span
           className="flex-1 text-xs truncate"
-          style={{ color: "var(--t2)", fontFamily: "ui-monospace, monospace" }}
+          style={{ color: "var(--t2)", fontVariantNumeric: "tabular-nums" }}
         >
           {share.url}
         </span>

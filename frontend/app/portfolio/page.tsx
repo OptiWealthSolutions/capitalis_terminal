@@ -6,7 +6,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { get, post, del } from "@/lib/api";
-import type { OptimizationResult, MonteCarloResult, PerformanceResult } from "@/lib/types";
+import type {
+  OptimizationResult, MonteCarloResult, PerformanceResult,
+  SeasonalityResult, RebalanceSimResult, IdealEntryPriceItem
+} from "@/lib/types";
 import PlotlyChart from "@/components/charts/PlotlyChart";
 import { LoadingSpinner, SkeletonChart } from "@/components/ui/LoadingSpinner";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
@@ -14,7 +17,8 @@ import { formatPercent, formatCurrency, formatNumber } from "@/lib/utils";
 import {
   Plus, Trash2, Play, BarChart2, Save, FolderOpen, X,
   ChevronDown, ChevronUp, TrendingUp, Activity, Target, Lock,
-  Sparkles, Shield, Zap,
+  Sparkles, Shield, Zap, Calendar, RefreshCw, Sliders, CheckCircle2,
+  AlertTriangle, ArrowUpRight, ArrowDownRight, Layers, Coins
 } from "lucide-react";
 import ShareButton from "@/components/ShareButton";
 import { Card, CardHeader, KpiCard, SectionLabel } from "@/components/ui/Card";
@@ -29,7 +33,7 @@ import Link from "next/link";
 // ---------------------------------------------------------------------------
 // Types & constants
 // ---------------------------------------------------------------------------
-type Tab = "optimize" | "montecarlo" | "compare" | "performance";
+type Tab = "optimize" | "seasonality" | "rebalance" | "entryprices" | "montecarlo" | "compare" | "performance";
 
 const OptSchema = z.object({
   tickerInput: z.string(),
@@ -76,6 +80,11 @@ export default function PortfolioPage() {
   const isSimple = mode === "simple";
   const isDark = theme === "dark";
 
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const [simpleRisk, setSimpleRisk] = useState<"conservative" | "balanced" | "aggressive">(
     (profile?.risk as "conservative" | "balanced" | "aggressive") ?? "balanced"
   );
@@ -86,6 +95,7 @@ export default function PortfolioPage() {
   const [optResult, setOptResult]             = useState<OptimizationResult | null>(null);
   const [mcResult, setMcResult]               = useState<MonteCarloResult | null>(null);
   const [savedPortfolios, setSavedPortfolios] = useState<SavedPortfolio[]>([]);
+  const [selectedSavedPf, setSelectedSavedPf] = useState<string>("");
   const [saveModalOpen, setSaveModalOpen]     = useState(false);
   const [saveNameInput, setSaveNameInput]     = useState("");
   const [loadPanelOpen, setLoadPanelOpen]     = useState(false);
@@ -106,24 +116,37 @@ export default function PortfolioPage() {
   const [dcaFreq, setDcaFreq]     = useState<"daily" | "weekly" | "monthly" | "quarterly">("monthly");
   const [dcaIter, setDcaIter]     = useState<number>(24);
 
+  // Seasonality, Rebalance & Entry Prices states
+  const [seasonalityResult, setSeasonalityResult] = useState<SeasonalityResult | null>(null);
+  const [rebalanceResult, setRebalanceResult]     = useState<RebalanceSimResult | null>(null);
+  const [entryPricesResult, setEntryPricesResult] = useState<IdealEntryPriceItem[] | null>(null);
+  const [rebalPeriod, setRebalPeriod]             = useState<"1y" | "2y" | "3y" | "5y">("3y");
+
   // Load portfolios from backend (user-scoped)
   useEffect(() => {
-    get<{ name: string; tickers: string[]; weights: number[]; capital: number; method: string; created_at: string }[]>(
+    get<{ id?: string; name: string; tickers: string[]; weights: number[]; capital: number; method: string; created_at: string }[]>(
       "/portfolio/saved"
     )
       .then((rows) => {
-        setSavedPortfolios(
-          rows.map((r) => ({
-            id: r.name,
-            name: r.name,
-            tickers: r.tickers,
-            weights: r.weights,
-            method: r.method,
-            capital: r.capital,
-            result: null,
-            savedAt: r.created_at,
-          }))
-        );
+        const seen = new Set<string>();
+        const unique: SavedPortfolio[] = [];
+        for (const r of rows) {
+          const key = r.name || r.id || "";
+          if (key && !seen.has(key)) {
+            seen.add(key);
+            unique.push({
+              id: key,
+              name: r.name,
+              tickers: r.tickers,
+              weights: r.weights,
+              method: r.method,
+              capital: r.capital,
+              result: null,
+              savedAt: r.created_at,
+            });
+          }
+        }
+        setSavedPortfolios(unique);
       })
       .catch(() => {}); // not logged in yet or backend down
   }, []);
@@ -168,9 +191,12 @@ export default function PortfolioPage() {
   };
 
   const optimize = useMutation({
-    mutationFn: (data: OptForm) => {
-      let payloadTickers = useTopScored && !tickers.includes("TOP20")
-        ? [...tickers, "TOP20"] : tickers;
+    mutationFn: (data: OptForm & { explicitTickers?: string[] }) => {
+      const baseTickers = data.explicitTickers && data.explicitTickers.length > 0
+        ? data.explicitTickers
+        : tickers;
+      let payloadTickers = useTopScored && !baseTickers.includes("TOP20")
+        ? [...baseTickers, "TOP20"] : baseTickers;
       if (payloadTickers.length === 1 && payloadTickers[0] === "TOP20")
         payloadTickers = ["TOP20", "TOP20"];
       return post<OptimizationResult>("/portfolio/optimize", {
@@ -216,6 +242,63 @@ export default function PortfolioPage() {
     },
     onSuccess: (data) => { setPerfResult(data); toast.success("Performance data loaded."); },
     onError: (e: Error) => toast.error(e.message || "Performance tracking failed."),
+  });
+
+  const seasonalityMutation = useMutation({
+    mutationFn: (_?: void) => {
+      const activeTickers = optResult ? Object.keys(optResult.weights) : tickers;
+      if (activeTickers.length === 0) throw new Error("Ajoutez au moins un actif au portefeuille.");
+      const activeWeights = optResult ? Object.values(optResult.weights) : undefined;
+      return post<SeasonalityResult>("/portfolio/seasonality", {
+        tickers: activeTickers,
+        weights: activeWeights,
+        capital: watch("capital") || 20000,
+        damping_factor: 0.75,
+      });
+    },
+    onSuccess: (data) => {
+      setSeasonalityResult(data);
+      toast.success("Analyse de saisonnalité calculée.");
+    },
+    onError: (e: Error) => toast.error(e.message || "Échec du calcul de saisonnalité."),
+  });
+
+  const rebalanceMutation = useMutation({
+    mutationFn: (overridePeriod?: "1y" | "2y" | "3y" | "5y") => {
+      const activeTickers = optResult ? Object.keys(optResult.weights) : tickers;
+      if (activeTickers.length === 0) throw new Error("Optimisez ou sélectionnez des actifs d'abord.");
+      const activeWeights = optResult
+        ? Object.values(optResult.weights)
+        : activeTickers.map(() => 1 / activeTickers.length);
+      const p = overridePeriod ?? rebalPeriod;
+      return post<RebalanceSimResult>("/portfolio/rebalance-simulation", {
+        tickers: activeTickers,
+        weights: activeWeights,
+        capital: watch("capital") || 20000,
+        period: p,
+        fee_bps: 5.0,
+      });
+    },
+    onSuccess: (data) => {
+      setRebalanceResult(data);
+      toast.success("Simulation de rebalancing trimestriel terminée.");
+    },
+    onError: (e: Error) => toast.error(e.message || "Échec de la simulation de rebalancing."),
+  });
+
+  const entryPricesMutation = useMutation({
+    mutationFn: (_?: void) => {
+      const activeTickers = optResult ? Object.keys(optResult.weights) : tickers;
+      if (activeTickers.length === 0) throw new Error("Ajoutez au moins un actif au portefeuille.");
+      return post<IdealEntryPriceItem[]>("/portfolio/ideal-entry-prices", {
+        tickers: activeTickers,
+      });
+    },
+    onSuccess: (data) => {
+      setEntryPricesResult(data);
+      toast.success("Prix d'achat idéaux détectés.");
+    },
+    onError: (e: Error) => toast.error(e.message || "Échec de la détection des prix d'achat."),
   });
 
   const compareOptimize = useMutation({
@@ -297,18 +380,38 @@ export default function PortfolioPage() {
     setTickers(pf.tickers);
     setValue("method", pf.method as OptForm["method"]);
     setValue("capital", pf.capital);
-    setOptResult(pf.result);
+    setSelectedSavedPf(pf.name);
     setLoadPanelOpen(false);
-    toast.success(`Loaded "${pf.name}" — re-run optimization to get metrics.`);
+
+    if (pf.result) {
+      setOptResult(pf.result);
+      toast.success(`Portefeuille "${pf.name}" chargé.`);
+    } else {
+      toast.success(`Portefeuille "${pf.name}" chargé — analyse en cours…`);
+      optimize.mutate({
+        explicitTickers: pf.tickers,
+        tickerInput: pf.tickers.join(", "),
+        method: (pf.method || "HRP") as OptForm["method"],
+        capital: pf.capital || 20000,
+        min_weight: 0.01,
+        max_weight: 0.40,
+        risk_aversion: 1.0,
+        max_assets: null,
+      });
+    }
   };
 
   const deletePortfolio = async (name: string) => {
+    if (!window.confirm(`Confirmer la suppression définitive du portefeuille "${name}" ?\nCette opération est irréversible.`)) {
+      return;
+    }
     try {
       await del(`/portfolio/saved/${encodeURIComponent(name)}`);
       setSavedPortfolios((prev) => prev.filter((p) => p.name !== name));
-      toast.success("Portfolio deleted.");
+      if (selectedSavedPf === name) setSelectedSavedPf("");
+      toast.success(`Portefeuille "${name}" supprimé.`);
     } catch {
-      toast.error("Failed to delete portfolio.");
+      toast.error("Échec de la suppression du portefeuille.");
     }
   };
 
@@ -362,11 +465,19 @@ export default function PortfolioPage() {
   // --------------------------------------------------------------------------
   // Render
   // --------------------------------------------------------------------------
+  if (!mounted) {
+    return (
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
+        <LoadingSpinner label="Chargement du portefeuille…" size="lg" />
+      </div>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <div
         className="fade-in"
-        style={{ padding: "28px 32px", maxWidth: 1600, margin: "0 auto", fontFamily: "Manrope, DM Sans, sans-serif" }}
+        style={{ padding: "28px 32px", maxWidth: 1600, margin: "0 auto", fontFamily: "DM Sans, sans-serif" }}
       >
 
         {/* ── Page header ── */}
@@ -374,7 +485,7 @@ export default function PortfolioPage() {
           style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 14, paddingBottom: 20, borderBottom: "1px solid var(--card-border)", marginBottom: 24 }}
         >
           <div>
-            <h1 style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.75rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.015em", lineHeight: 1.15 }}>
+            <h1 style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.75rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.015em", lineHeight: 1.15 }}>
               Portfolio Allocation
             </h1>
             <p style={{ fontSize: "0.78rem", color: "var(--t3)", marginTop: 5, maxWidth: 560, lineHeight: 1.5 }}>
@@ -399,6 +510,37 @@ export default function PortfolioPage() {
               <Plus size={11} />
               + Add Asset
             </button>
+            {/* ── Dropdown des portefeuilles disponibles ── */}
+            {savedPortfolios.length > 0 && (
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <select
+                  aria-label="Sélectionner un portefeuille sauvegardé"
+                  value={selectedSavedPf || ""}
+                  onChange={(e) => {
+                    const found = savedPortfolios.find(p => p.name === e.target.value);
+                    if (found) loadPortfolio(found);
+                  }}
+                  style={{
+                    padding: "6px 12px",
+                    fontSize: "0.72rem",
+                    fontWeight: 600,
+                    borderRadius: "var(--r-md)",
+                    border: "1px solid var(--orange-border)",
+                    background: "var(--bg-card)",
+                    color: "var(--orange)",
+                    cursor: "pointer",
+                    outline: "none",
+                  }}
+                >
+                  <option value="" disabled>-- Charger un portefeuille ({savedPortfolios.length}) --</option>
+                  {savedPortfolios.map((p) => (
+                    <option key={p.id} value={p.name} style={{ color: "var(--t1)", background: "var(--bg-card)" }}>
+                      {p.name} ({p.tickers.length} actifs · {p.capital.toLocaleString()}€)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <button
               onClick={() => setLoadPanelOpen((o) => !o)}
               style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 12px", fontSize: "0.72rem", borderRadius: "var(--r-md)", border: "1px solid var(--card-border)", color: "var(--t2)", background: "var(--bg-card)", cursor: "pointer" }}
@@ -534,6 +676,87 @@ export default function PortfolioPage() {
                       <Plus size={13} />
                     </button>
                   </div>
+
+                  {/* ── Quick Add: ETFs & Gold (Commodity) ── */}
+                  <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5 }}>
+                      <span style={{ fontSize: "0.6rem", color: "var(--t3)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 700 }}>ETFs :</span>
+                      {["SPY", "QQQ", "VTI", "BND", "TLT", "IEF"].map((sym) => {
+                        const inBasket = tickers.includes(sym);
+                        return (
+                          <button
+                            key={sym}
+                            type="button"
+                            onClick={() => inBasket ? removeTicker(sym) : addTicker(sym)}
+                            style={{
+                              fontSize: "0.65rem",
+                              padding: "2px 8px",
+                              borderRadius: "var(--r-full)",
+                              border: inBasket ? "1px solid var(--orange-border)" : "1px solid var(--card-border)",
+                              background: inBasket ? "var(--orange-dim)" : "var(--bg-inner)",
+                              color: inBasket ? "var(--orange)" : "var(--t2)",
+                              cursor: "pointer",
+                              transition: "all 0.12s",
+                              fontWeight: inBasket ? 700 : 500,
+                            }}
+                          >
+                            {inBasket ? `✓ ${sym}` : `+ ${sym}`}
+                          </button>
+                        );
+                      })}
+                      <span style={{ fontSize: "0.6rem", color: "#C9B178", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 700, marginLeft: 6 }}>Or :</span>
+                      {["GLD", "IAU"].map((sym) => {
+                        const inBasket = tickers.includes(sym);
+                        return (
+                          <button
+                            key={sym}
+                            type="button"
+                            onClick={() => inBasket ? removeTicker(sym) : addTicker(sym)}
+                            style={{
+                              fontSize: "0.65rem",
+                              padding: "2px 8px",
+                              borderRadius: "var(--r-full)",
+                              border: inBasket ? "1px solid #C9B178" : "1px solid rgba(201, 177, 120, 0.4)",
+                              background: inBasket ? "rgba(201, 177, 120, 0.2)" : "var(--bg-inner)",
+                              color: "#C9B178",
+                              cursor: "pointer",
+                              transition: "all 0.12s",
+                              fontWeight: inBasket ? 700 : 500,
+                            }}
+                          >
+                            {inBasket ? `✓ ${sym} (Or)` : `+ ${sym} (Or)`}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Quick Multi-Asset Blends */}
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5, marginTop: 2 }}>
+                      <span style={{ fontSize: "0.58rem", color: "var(--t3)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 700 }}>Mix Rapides :</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const toAdd = ["SPY", "BND", "GLD"];
+                          const next = Array.from(new Set([...tickers, ...toAdd]));
+                          setTickers(next);
+                        }}
+                        style={{ fontSize: "0.62rem", padding: "2px 7px", borderRadius: "var(--r-sm)", border: "1px solid var(--card-border)", background: "var(--bg-inner)", color: "var(--t2)", cursor: "pointer" }}
+                      >
+                        + 60/30/10 (SPY+BND+GLD)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const toAdd = ["VTI", "TLT", "IEF", "GLD"];
+                          const next = Array.from(new Set([...tickers, ...toAdd]));
+                          setTickers(next);
+                        }}
+                        style={{ fontSize: "0.62rem", padding: "2px 7px", borderRadius: "var(--r-sm)", border: "1px solid var(--card-border)", background: "var(--bg-inner)", color: "var(--t2)", cursor: "pointer" }}
+                      >
+                        + All-Weather (Actions+Bons+Or)
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Active Basket */}
@@ -543,7 +766,7 @@ export default function PortfolioPage() {
                   </p>
                   {tickers.length === 0 && !useTopScored ? (
                     <Card variant="ghost" pad="md">
-                      <p style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--t2)", margin: 0, fontFamily: "Manrope, DM Sans, sans-serif" }}>
+                      <p style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--t2)", margin: 0, fontFamily: "DM Sans, sans-serif" }}>
                         Aucun actif
                       </p>
                       <p style={{ fontSize: "0.7rem", color: "var(--t3)", margin: "3px 0 0 0", lineHeight: 1.5 }}>
@@ -554,12 +777,20 @@ export default function PortfolioPage() {
                     <Card variant="inner" pad="md" style={{ display: "flex", flexWrap: "wrap", gap: 6, minHeight: 36, alignItems: "center" }}>
                       {tickers.map((tk) => {
                         const w = optResult?.weights[tk];
+                        const isGold = ["GLD", "IAU"].includes(tk);
+                        const isBond = ["TLT", "IEF", "BND", "SHY"].includes(tk);
+                        const isEtf  = ["SPY", "QQQ", "VTI", "VEA", "IWM"].includes(tk);
+                        const border = isGold ? "1px solid rgba(201, 177, 120, 0.5)" : isBond ? "1px solid rgba(169, 124, 192, 0.4)" : isEtf ? "1px solid rgba(91, 188, 184, 0.4)" : "1px solid var(--orange-border)";
+                        const bg     = isGold ? "rgba(201, 177, 120, 0.15)" : isBond ? "rgba(169, 124, 192, 0.12)" : isEtf ? "rgba(91, 188, 184, 0.12)" : "var(--orange-dim)";
+                        const color  = isGold ? "#C9B178" : isBond ? "#A97CC0" : isEtf ? "#5BBCB8" : "var(--orange)";
+                        const typeTag = isGold ? "Or" : isBond ? "Bons" : isEtf ? "ETF" : null;
                         return (
                           <span
                             key={tk}
-                            style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: "var(--r-full)", border: "1px solid var(--orange-border)", background: "var(--orange-dim)", fontSize: "0.72rem", fontWeight: 600, color: "var(--orange)", fontVariantNumeric: "tabular-nums" }}
+                            style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 10px", borderRadius: "var(--r-full)", border, background: bg, fontSize: "0.72rem", fontWeight: 600, color, fontVariantNumeric: "tabular-nums" }}
                           >
-                            {tk}
+                            {typeTag && <span style={{ fontSize: "0.55rem", padding: "1px 4px", borderRadius: 3, background: "rgba(0,0,0,0.15)", textTransform: "uppercase" }}>{typeTag}</span>}
+                            <span>{tk}</span>
                             {w !== undefined && (
                               <span style={{ fontSize: "0.65rem", color: "var(--t3)", fontWeight: 400 }}>{formatPercent(w)}</span>
                             )}
@@ -613,11 +844,11 @@ export default function PortfolioPage() {
               <div>
                 <SectionLabel style={{ marginBottom: 10 }}>Capital</SectionLabel>
                 <div style={{ position: "relative" }}>
-                  <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", fontSize: "1rem", fontWeight: 700, color: "var(--t3)", pointerEvents: "none", fontFamily: "Manrope, DM Sans, sans-serif" }}>€</span>
+                  <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", fontSize: "1rem", fontWeight: 700, color: "var(--t3)", pointerEvents: "none", fontFamily: "DM Sans, sans-serif" }}>€</span>
                   <input
                     type="number" min={100} step={100}
                     {...register("capital", { valueAsNumber: true })}
-                    style={{ width: "100%", fontSize: "1.25rem", fontWeight: 700, fontFamily: "Manrope, DM Sans, sans-serif", padding: "12px 14px 12px 30px", borderRadius: "var(--r-md)", border: "1px solid var(--card-border)", background: "var(--bg-inner)", color: "var(--t1)", outline: "none", boxSizing: "border-box", letterSpacing: "-0.01em", fontVariantNumeric: "tabular-nums" }}
+                    style={{ width: "100%", fontSize: "1.25rem", fontWeight: 700, fontFamily: "DM Sans, sans-serif", padding: "12px 14px 12px 30px", borderRadius: "var(--r-md)", border: "1px solid var(--card-border)", background: "var(--bg-inner)", color: "var(--t1)", outline: "none", boxSizing: "border-box", letterSpacing: "-0.01em", fontVariantNumeric: "tabular-nums" }}
                   />
                 </div>
               </div>
@@ -628,7 +859,7 @@ export default function PortfolioPage() {
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                   {METHODS.map((m) => {
                     const active = watchedMethod === m.value;
-                    const locked = !canUseMethod(m.value);
+                    const locked = mounted ? !canUseMethod(m.value) : false;
                     return (
                       <button
                         key={m.value}
@@ -645,7 +876,7 @@ export default function PortfolioPage() {
                           color: active ? (isDark ? "#0A0A0A" : "#ffffff") : locked ? "var(--t3)" : "var(--t2)",
                           fontSize: "0.72rem",
                           fontWeight: active ? 700 : 500,
-                          fontFamily: "Manrope, DM Sans, sans-serif",
+                          fontFamily: "DM Sans, sans-serif",
                           cursor: locked ? "not-allowed" : "pointer",
                           opacity: locked ? 0.45 : 1,
                           display: "inline-flex",
@@ -741,7 +972,7 @@ export default function PortfolioPage() {
                         type="submit"
                         disabled={disabled}
                         title={tooFew ? "2 actifs minimum" : undefined}
-                        style={{ width: "100%", padding: "12px 0", borderRadius: "var(--r-md)", background: "var(--orange)", color: isDark ? "#0A0A0A" : "#ffffff", border: "none", fontSize: "0.85rem", fontWeight: 700, fontFamily: "Manrope, DM Sans, sans-serif", cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.55 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, letterSpacing: "0.03em" }}
+                        style={{ width: "100%", padding: "12px 0", borderRadius: "var(--r-md)", background: "var(--orange)", color: isDark ? "#0A0A0A" : "#ffffff", border: "none", fontSize: "0.85rem", fontWeight: 700, fontFamily: "DM Sans, sans-serif", cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.55 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, letterSpacing: "0.03em" }}
                       >
                         {optimize.isPending ? <LoadingSpinner size="sm" /> : <Play size={13} />}
                         {optimize.isPending ? "Optimisation…" : "Run Simulation"}
@@ -758,8 +989,8 @@ export default function PortfolioPage() {
             </div>
           </Card>
 
-          {/* ── Right: Risk sidebar — dark contrast Scorer-style ── */}
-          <Card variant="dark" pad="none" style={{ overflow: "hidden" }}>
+          {/* ── Right: Risk sidebar — theme-responsive contrast ── */}
+          <Card variant={isDark ? "dark" : "default"} pad="none" style={{ overflow: "hidden" }}>
             <CardHeader
               title="Risk"
               icon={<Shield size={13} />}
@@ -838,12 +1069,21 @@ export default function PortfolioPage() {
         </div>
 
         {/* ── Tab bar ── */}
-        <div style={{ display: "flex", gap: 0, marginTop: 28, borderBottom: "1px solid var(--card-border)" }}>
-          {(["optimize", "montecarlo", "compare", "performance"] as Tab[]).map((tabKey) => (
+        <div style={{ display: "flex", gap: 0, marginTop: 28, borderBottom: "1px solid var(--card-border)", overflowX: "auto" }}>
+          {(["optimize", "seasonality", "rebalance", "entryprices", "montecarlo", "compare", "performance"] as Tab[]).map((tabKey) => (
             <button
               key={tabKey}
-              onClick={() => setActiveTab(tabKey)}
-              style={{ paddingBottom: 12, paddingLeft: 4, paddingRight: 4, marginRight: 28, fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", borderBottom: `2px solid ${activeTab === tabKey ? "var(--orange)" : "transparent"}`, marginBottom: -1, color: activeTab === tabKey ? "var(--orange)" : "var(--t3)", fontWeight: activeTab === tabKey ? 600 : 400, background: "none", border: "none", borderBottomStyle: "solid", borderBottomWidth: 2, borderBottomColor: activeTab === tabKey ? "var(--orange)" : "transparent", cursor: "pointer" }}
+              onClick={() => {
+                setActiveTab(tabKey);
+                if (tabKey === "seasonality" && !seasonalityResult) {
+                  seasonalityMutation.mutate();
+                } else if (tabKey === "rebalance" && !rebalanceResult) {
+                  rebalanceMutation.mutate(rebalPeriod);
+                } else if (tabKey === "entryprices" && !entryPricesResult) {
+                  entryPricesMutation.mutate();
+                }
+              }}
+              style={{ paddingBottom: 12, paddingLeft: 4, paddingRight: 4, marginRight: 24, fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", borderBottom: `2px solid ${activeTab === tabKey ? "var(--orange)" : "transparent"}`, marginBottom: -1, color: activeTab === tabKey ? "var(--orange)" : "var(--t3)", fontWeight: activeTab === tabKey ? 600 : 400, background: "none", border: "none", borderBottomStyle: "solid", borderBottomWidth: 2, borderBottomColor: activeTab === tabKey ? "var(--orange)" : "transparent", cursor: "pointer", whiteSpace: "nowrap" }}
             >
               {t.portfolio.tabs[tabKey]}
             </button>
@@ -889,7 +1129,7 @@ export default function PortfolioPage() {
                         <table style={{ width: "100%", fontSize: "0.75rem", background: "var(--bg-card)", borderCollapse: "collapse" }}>
                           <thead>
                             <tr style={{ borderBottom: "1px solid var(--card-border)" }}>
-                              {["Ticker", "Asset Name", "Weight (%)", "Allocation (EUR)", "Distribution"].map((h) => (
+                              {["Ticker", "Type d'Actif", "Pondération (%)", "Allocation (EUR)", "Distribution"].map((h) => (
                                 <th key={h} style={{ padding: "10px 20px", textAlign: "left", fontWeight: 600, letterSpacing: "0.07em", textTransform: "uppercase", color: "var(--t3)", fontSize: "0.62rem" }}>
                                   {h}
                                 </th>
@@ -897,26 +1137,37 @@ export default function PortfolioPage() {
                             </tr>
                           </thead>
                           <tbody>
-                            {rows.map(([tk, w], i) => (
-                              <tr key={tk} style={{ borderBottom: "1px solid var(--card-border)" }}>
-                                <td style={{ padding: "10px 20px" }}>
-                                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                    <TickerLogo ticker={tk} size={22} />
-                                    <span style={{ fontWeight: 700, color: "var(--t1)", fontSize: "0.78rem" }}>{tk}</span>
-                                  </div>
-                                </td>
-                                <td style={{ padding: "10px 20px", color: "var(--t3)", fontSize: "0.72rem" }}>
-                                  {tk.replace(/[-.].*/, "")}
-                                </td>
-                                <td style={{ padding: "10px 20px", color: "var(--orange)", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{formatPercent(w)}</td>
-                                <td style={{ padding: "10px 20px", color: "var(--t2)", fontVariantNumeric: "tabular-nums" }}>{formatCurrency(optResult.allocation_eur?.[tk] ?? 0)}</td>
-                                <td style={{ padding: "10px 20px", width: 140 }}>
-                                  <div style={{ borderRadius: 999, overflow: "hidden", height: 4, background: "var(--card-border)" }}>
-                                    <div style={{ width: `${Math.min(w * 100, 100)}%`, height: "100%", borderRadius: 999, background: CHART_COLORS[i % CHART_COLORS.length] }} />
-                                  </div>
-                                </td>
-                              </tr>
-                            ))}
+                            {rows.map(([tk, w], i) => {
+                              const isGold = ["GLD", "IAU"].includes(tk);
+                              const isBond = ["TLT", "IEF", "BND", "SHY"].includes(tk);
+                              const isEtf  = ["SPY", "QQQ", "VTI", "VEA", "IWM"].includes(tk);
+                              const assetType = isGold ? "Matière Première (Or)" : isBond ? "ETF Obligations" : isEtf ? "ETF Actions" : "Action Individuelle";
+                              const badgeColor = isGold ? "#C9B178" : isBond ? "#A97CC0" : isEtf ? "#5BBCB8" : "var(--t2)";
+                              const badgeBg    = isGold ? "rgba(201,177,120,0.15)" : isBond ? "rgba(169,124,192,0.15)" : isEtf ? "rgba(91,188,184,0.15)" : "var(--bg-inner)";
+
+                              return (
+                                <tr key={tk} style={{ borderBottom: "1px solid var(--card-border)" }}>
+                                  <td style={{ padding: "10px 20px" }}>
+                                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                      <TickerLogo ticker={tk} size={22} />
+                                      <span style={{ fontWeight: 700, color: "var(--t1)", fontSize: "0.78rem" }}>{tk}</span>
+                                    </div>
+                                  </td>
+                                  <td style={{ padding: "10px 20px" }}>
+                                    <span style={{ fontSize: "0.68rem", fontWeight: 600, padding: "2px 8px", borderRadius: 4, background: badgeBg, color: badgeColor, border: `1px solid ${badgeColor}33` }}>
+                                      {assetType}
+                                    </span>
+                                  </td>
+                                  <td style={{ padding: "10px 20px", color: "var(--orange)", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{formatPercent(w)}</td>
+                                  <td style={{ padding: "10px 20px", color: "var(--t2)", fontVariantNumeric: "tabular-nums" }}>{formatCurrency(optResult.allocation_eur?.[tk] ?? 0)}</td>
+                                  <td style={{ padding: "10px 20px", width: 140 }}>
+                                    <div style={{ borderRadius: 999, overflow: "hidden", height: 4, background: "var(--card-border)" }}>
+                                      <div style={{ width: `${Math.min(w * 100, 100)}%`, height: "100%", borderRadius: 999, background: CHART_COLORS[i % CHART_COLORS.length] }} />
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
                           </tbody>
                         </table>
                         {allRows.length > TABLE_PAGE && (
@@ -1060,6 +1311,577 @@ export default function PortfolioPage() {
                 <p style={{ fontSize: "0.75rem", color: "var(--t3)" }}>
                   Configure parameters above and run the simulation.
                 </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ════════════════════════════════════════════════
+            SEASONALITY TAB
+        ════════════════════════════════════════════════ */}
+        {activeTab === "seasonality" && (
+          <div style={{ paddingTop: 20, display: "flex", flexDirection: "column", gap: 16 }}>
+            {tickers.length === 0 && !optResult ? (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 160, borderRadius: "var(--r-xl)", border: "1px dashed var(--card-border)", background: "var(--bg-card)" }}>
+                <p style={{ fontSize: "0.75rem", color: "var(--t3)" }}>
+                  Ajoutez des actifs ou sélectionnez un portefeuille pour analyser la saisonnalité.
+                </p>
+              </div>
+            ) : seasonalityMutation.isPending ? (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 200 }}>
+                <LoadingSpinner label="Calcul de la saisonnalité et de la volatilité historique…" size="lg" />
+              </div>
+            ) : seasonalityResult ? (
+              <>
+                {/* Header info */}
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+                  <div>
+                    <h3 style={{ fontSize: "0.92rem", fontWeight: 600, color: "var(--t1)", margin: 0 }}>
+                      Saisonnalité & Pondération par la Volatilité
+                    </h3>
+                    <p style={{ fontSize: "0.72rem", color: "var(--t3)", marginTop: 3 }}>
+                      Régime actuel : {seasonalityResult.current_month_name} · Ajustement dynamique des pondérations selon les régimes de volatilité historiques
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => seasonalityMutation.mutate()}
+                    disabled={seasonalityMutation.isPending}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 14px", borderRadius: "var(--r-md)", border: "1px solid var(--card-border)", background: "var(--bg-card)", color: "var(--t1)", fontSize: "0.72rem", fontWeight: 600, cursor: "pointer" }}
+                  >
+                    <RefreshCw size={12} className={seasonalityMutation.isPending ? "animate-spin" : ""} />
+                    Recalculer
+                  </button>
+                </div>
+
+                {/* Diagnostic Banner */}
+                <Card variant="default" pad="md" style={{ borderLeft: "3px solid var(--orange)" }}>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                    <Calendar size={18} style={{ color: "var(--orange)", flexShrink: 0, marginTop: 2 }} />
+                    <div>
+                      <p style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--t1)", margin: 0 }}>
+                        Diagnostic du Mois ({seasonalityResult.current_month_name})
+                      </p>
+                      <p style={{ fontSize: "0.72rem", color: "var(--t2)", marginTop: 4, lineHeight: 1.5 }}>
+                        {seasonalityResult.seasonal_bias_summary}
+                      </p>
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Weight comparison table */}
+                <Card variant="default" pad="none" style={{ overflow: "hidden" }}>
+                  <CardHeader
+                    title="Pondérations Ajustées selon la Volatilité Saisonnière"
+                    subtitle="L'allocation diminue automatiquement sur les actifs entrant en sur-volatilité saisonnière"
+                    icon={<Sliders size={13} />}
+                    bordered
+                  />
+                  <div style={{ overflowX: "auto" }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.75rem" }}>
+                      <thead>
+                        <tr style={{ borderBottom: "1px solid var(--card-border)", color: "var(--t3)", textAlign: "left" }}>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Actif</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Poids Base</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Poids Saisonnalisé</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Ajustement (Delta)</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Diagnostic Risque</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {seasonalityResult.weight_comparisons.map((item) => (
+                          <tr key={item.ticker} style={{ borderBottom: "1px solid var(--card-border)" }}>
+                            <td style={{ padding: "10px 16px", fontWeight: 600, color: "var(--t1)" }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                <TickerLogo ticker={item.ticker} size={18} />
+                                {item.ticker}
+                              </div>
+                            </td>
+                            <td style={{ padding: "10px 16px", fontVariantNumeric: "tabular-nums", color: "var(--t2)" }}>
+                              {formatPercent(item.base_weight)}
+                            </td>
+                            <td style={{ padding: "10px 16px", fontVariantNumeric: "tabular-nums", fontWeight: 700, color: "var(--orange)" }}>
+                              {formatPercent(item.seasonal_weight)}
+                            </td>
+                            <td style={{ padding: "10px 16px", fontVariantNumeric: "tabular-nums" }}>
+                              <span style={{ color: item.delta_pct > 0 ? "var(--green)" : (item.delta_pct < 0 ? "var(--red)" : "var(--t3)"), fontWeight: 600 }}>
+                                {item.delta_pct > 0 ? `+${item.delta_pct}%` : `${item.delta_pct}%`}
+                              </span>
+                            </td>
+                            <td style={{ padding: "10px 16px", color: "var(--t2)" }}>
+                              {item.vol_status}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div style={{ padding: "12px 16px", borderTop: "1px solid var(--card-border)", background: "var(--bg-inner)", display: "flex", justifyContent: "flex-end" }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (optResult && seasonalityResult) {
+                          setOptResult({
+                            ...optResult,
+                            weights: seasonalityResult.adjusted_weights,
+                          });
+                          toast.success("Pondérations saisonnières appliquées au portefeuille !");
+                        } else {
+                          toast.success("Pondérations saisonnières prêtes à être sauvegardées.");
+                        }
+                      }}
+                      style={{ padding: "8px 16px", borderRadius: "var(--r-md)", background: "var(--orange)", color: isDark ? "#0A0A0A" : "#ffffff", border: "none", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}
+                    >
+                      <CheckCircle2 size={13} />
+                      Appliquer ces Poids au Portefeuille
+                    </button>
+                  </div>
+                </Card>
+
+                {/* Seasonality Heatmap Matrix (12 months) */}
+                <Card variant="default" pad="none" style={{ overflow: "hidden" }}>
+                  <CardHeader
+                    title="Matrice Mensuelle Historique (Janvier – Décembre)"
+                    subtitle="Rendement moyen mensuel et volatilité réalisée annualisée sur 10 ans"
+                    icon={<Activity size={13} />}
+                    bordered
+                  />
+                  <div style={{ overflowX: "auto", padding: "12px" }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.7rem", textAlign: "center" }}>
+                      <thead>
+                        <tr style={{ borderBottom: "1px solid var(--card-border)", color: "var(--t3)" }}>
+                          <th style={{ padding: "8px", textAlign: "left", fontWeight: 600 }}>Actif</th>
+                          {["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"].map((m, idx) => (
+                            <th
+                              key={m}
+                              style={{
+                                padding: "8px 6px",
+                                fontWeight: (idx + 1 === seasonalityResult.current_month) ? 700 : 500,
+                                color: (idx + 1 === seasonalityResult.current_month) ? "var(--orange)" : "var(--t3)",
+                                background: (idx + 1 === seasonalityResult.current_month) ? "var(--orange-dim)" : "transparent",
+                                borderRadius: 4,
+                              }}
+                            >
+                              {m}
+                              {idx + 1 === seasonalityResult.current_month && " •"}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.values(seasonalityResult.assets_seasonality).map((asset) => (
+                          <tr key={asset.ticker} style={{ borderBottom: "1px solid var(--card-border)" }}>
+                            <td style={{ padding: "8px", textAlign: "left", fontWeight: 600, color: "var(--t1)" }}>
+                              {asset.ticker}
+                            </td>
+                            {asset.monthly_metrics.map((m) => {
+                              const isCurrent = m.month === seasonalityResult.current_month;
+                              const isPositive = m.mean_return >= 0;
+                              return (
+                                <td
+                                  key={m.month}
+                                  style={{
+                                    padding: "6px",
+                                    fontVariantNumeric: "tabular-nums",
+                                    background: isCurrent ? "var(--orange-dim)" : (isPositive ? "rgba(76, 175, 80, 0.06)" : "rgba(244, 67, 54, 0.06)"),
+                                    border: isCurrent ? "1px solid var(--orange)" : "none",
+                                  }}
+                                >
+                                  <div style={{ fontWeight: 600, color: isPositive ? "var(--green)" : "var(--red)" }}>
+                                    {isPositive ? `+${(m.mean_return * 100).toFixed(1)}%` : `${(m.mean_return * 100).toFixed(1)}%`}
+                                  </div>
+                                  <div style={{ fontSize: "0.6rem", color: "var(--t3)", marginTop: 2 }}>
+                                    Vol {(m.volatility * 100).toFixed(0)}%
+                                  </div>
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              </>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: 160, borderRadius: "var(--r-xl)", border: "1px dashed var(--card-border)", background: "var(--bg-card)", gap: 10 }}>
+                <p style={{ fontSize: "0.75rem", color: "var(--t3)" }}>
+                  Lancez l'analyse de saisonnalité pour visualiser les cycles de volatilité.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => seasonalityMutation.mutate()}
+                  style={{ padding: "8px 16px", borderRadius: "var(--r-md)", background: "var(--orange)", color: isDark ? "#0A0A0A" : "#ffffff", border: "none", fontSize: "0.75rem", fontWeight: 600, cursor: "pointer" }}
+                >
+                  Analyser la Saisonnalité
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ════════════════════════════════════════════════
+            REBALANCING TAB
+        ════════════════════════════════════════════════ */}
+        {activeTab === "rebalance" && (
+          <div style={{ paddingTop: 20, display: "flex", flexDirection: "column", gap: 16 }}>
+            {tickers.length === 0 && !optResult ? (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 160, borderRadius: "var(--r-xl)", border: "1px dashed var(--card-border)", background: "var(--bg-card)" }}>
+                <p style={{ fontSize: "0.75rem", color: "var(--t3)" }}>
+                  Optimisez ou sélectionnez des actifs d'abord pour configurer le rebalancing trimestriel.
+                </p>
+              </div>
+            ) : rebalanceMutation.isPending ? (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 200 }}>
+                <LoadingSpinner label="Simulation du rebalancing trimestriel et calcul du drift…" size="lg" />
+              </div>
+            ) : rebalanceResult ? (
+              <>
+                {/* Header controls */}
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+                  <div>
+                    <h3 style={{ fontSize: "0.92rem", fontWeight: 600, color: "var(--t1)", margin: 0 }}>
+                      Rebalancing Trimestriel Systématique (Fin T1, T2, T3, T4)
+                    </h3>
+                    <p style={{ fontSize: "0.72rem", color: "var(--t3)", marginTop: 3 }}>
+                      Comparaison historique : Buy & Hold (dérive libre) vs Rééquilibrage trimestriel systématique
+                    </p>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <div style={{ display: "flex", borderRadius: "var(--r-md)", border: "1px solid var(--card-border)", overflow: "hidden" }}>
+                      {(["1y", "2y", "3y", "5y"] as const).map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => {
+                            setRebalPeriod(p);
+                            rebalanceMutation.mutate(p);
+                          }}
+                          style={{
+                            padding: "6px 12px",
+                            fontSize: "0.7rem",
+                            fontWeight: rebalPeriod === p ? 700 : 500,
+                            background: rebalPeriod === p ? "var(--orange)" : "var(--bg-card)",
+                            color: rebalPeriod === p ? (isDark ? "#0A0A0A" : "#ffffff") : "var(--t2)",
+                            border: "none",
+                            cursor: "pointer",
+                          }}
+                        >
+                          {p.toUpperCase()}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => rebalanceMutation.mutate(rebalPeriod)}
+                      disabled={rebalanceMutation.isPending}
+                      style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 14px", borderRadius: "var(--r-md)", border: "1px solid var(--card-border)", background: "var(--bg-card)", color: "var(--t1)", fontSize: "0.72rem", fontWeight: 600, cursor: "pointer" }}
+                    >
+                      <RefreshCw size={12} className={rebalanceMutation.isPending ? "animate-spin" : ""} />
+                      Actualiser
+                    </button>
+                  </div>
+                </div>
+
+                {/* 4 Comparative KPI Cards */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+                  <KpiCard
+                    variant="inner"
+                    label="Bénéfice Rebalancing"
+                    value={`${rebalanceResult.rebalancing_benefit_pct > 0 ? "+" : ""}${rebalanceResult.rebalancing_benefit_pct}%`}
+                    accent={rebalanceResult.rebalancing_benefit_pct >= 0 ? "green" : "red"}
+                    hint="Écart rendement vs Buy & Hold"
+                  />
+                  <KpiCard
+                    variant="inner"
+                    label="Réduction Volatilité"
+                    value={`${rebalanceResult.volatility_reduction_pct > 0 ? "-" : ""}${Math.abs(rebalanceResult.volatility_reduction_pct)}%`}
+                    accent={rebalanceResult.volatility_reduction_pct >= 0 ? "green" : "neutral"}
+                    hint="Amortissement des à-coups de marché"
+                  />
+                  <KpiCard
+                    variant="inner"
+                    label="Prochain Rebalancement"
+                    value={rebalanceResult.next_rebalance_date}
+                    accent="orange"
+                    hint={`Dans ${rebalanceResult.days_until_next_rebalance} jours (Fin de trimestre)`}
+                  />
+                  <KpiCard
+                    variant="inner"
+                    label="Dérive Actuelle (Drift)"
+                    value={`${rebalanceResult.total_drift_pct}%`}
+                    accent={rebalanceResult.total_drift_pct > 5 ? "orange" : "green"}
+                    hint={rebalanceResult.total_drift_pct > 5 ? "Action recommandée" : "Portefeuille équilibré"}
+                  />
+                </div>
+
+                {/* Equity Curve Comparison */}
+                <Card variant="default" pad="none" style={{ overflow: "hidden" }}>
+                  <CardHeader
+                    title="Courbes de Capital Comparées"
+                    subtitle="Valeur du portefeuille avec rééquilibrage trimestriel vs sans rééquilibrage"
+                    icon={<TrendingUp size={13} />}
+                    bordered
+                  />
+                  <div style={{ padding: "12px 16px" }}>
+                    <PlotlyChart
+                      card={false}
+                      data={[
+                        {
+                          type: "scatter",
+                          mode: "lines",
+                          x: rebalanceResult.dates,
+                          y: rebalanceResult.rebalanced_values,
+                          name: "Rebalancé Trimestriellement",
+                          line: { color: "var(--orange)", width: 2.5 },
+                          hovertemplate: "Rebalancé: %{y:,.0f}€<extra></extra>",
+                        },
+                        {
+                          type: "scatter",
+                          mode: "lines",
+                          x: rebalanceResult.dates,
+                          y: rebalanceResult.buy_and_hold_values,
+                          name: "Buy & Hold (Dérive)",
+                          line: { color: "var(--t3)", width: 1.5, dash: "dot" },
+                          hovertemplate: "Buy & Hold: %{y:,.0f}€<extra></extra>",
+                        },
+                      ]}
+                      layout={{
+                        height: 320,
+                        margin: { l: 50, r: 20, t: 15, b: 35 },
+                        showlegend: true,
+                        legend: { orientation: "h", y: 1.1, x: 0 },
+                        xaxis: { showgrid: false, zeroline: false },
+                        yaxis: { gridcolor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)", ticksuffix: "€" },
+                      }}
+                    />
+                  </div>
+                </Card>
+
+                {/* Real-Time Drift Monitor & Execution Plan */}
+                <Card variant="default" pad="none" style={{ overflow: "hidden" }}>
+                  <CardHeader
+                    title="Moniteur de Dérive (Drift) & Ordres de Rééquilibrage"
+                    subtitle="Ajustements nécessaires pour ramener chaque ligne aux pondérations cibles"
+                    icon={<RefreshCw size={13} />}
+                    bordered
+                  />
+                  <div style={{ overflowX: "auto" }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.75rem" }}>
+                      <thead>
+                        <tr style={{ borderBottom: "1px solid var(--card-border)", color: "var(--t3)", textAlign: "left" }}>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Actif</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Cours</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Poids Cible</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Poids Actuel</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Dérive (Drift)</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Action</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Montant à Réallouer</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rebalanceResult.drift_monitor.map((row) => (
+                          <tr key={row.ticker} style={{ borderBottom: "1px solid var(--card-border)" }}>
+                            <td style={{ padding: "10px 16px", fontWeight: 600, color: "var(--t1)" }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                <TickerLogo ticker={row.ticker} size={18} />
+                                {row.ticker}
+                              </div>
+                            </td>
+                            <td style={{ padding: "10px 16px", fontVariantNumeric: "tabular-nums", color: "var(--t2)" }}>
+                              {row.current_price.toFixed(2)}€
+                            </td>
+                            <td style={{ padding: "10px 16px", fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>
+                              {row.target_weight_pct.toFixed(1)}%
+                            </td>
+                            <td style={{ padding: "10px 16px", fontVariantNumeric: "tabular-nums", color: "var(--t2)" }}>
+                              {row.current_weight_pct.toFixed(1)}%
+                            </td>
+                            <td style={{ padding: "10px 16px", fontVariantNumeric: "tabular-nums" }}>
+                              <span style={{ color: row.drift_pct > 0.5 ? "var(--green)" : (row.drift_pct < -0.5 ? "var(--red)" : "var(--t3)"), fontWeight: 600 }}>
+                                {row.drift_pct > 0 ? `+${row.drift_pct.toFixed(1)}%` : `${row.drift_pct.toFixed(1)}%`}
+                              </span>
+                            </td>
+                            <td style={{ padding: "10px 16px" }}>
+                              <span
+                                style={{
+                                  display: "inline-block",
+                                  padding: "2px 8px",
+                                  borderRadius: "var(--r-full)",
+                                  fontSize: "0.65rem",
+                                  fontWeight: 700,
+                                  background: row.action === "Acheter" ? "var(--green-dim)" : (row.action === "Vendre" ? "rgba(244, 67, 54, 0.15)" : "var(--bg-hover)"),
+                                  color: row.action === "Acheter" ? "var(--green)" : (row.action === "Vendre" ? "var(--red)" : "var(--t3)"),
+                                }}
+                              >
+                                {row.action}
+                              </span>
+                            </td>
+                            <td style={{ padding: "10px 16px", fontVariantNumeric: "tabular-nums", fontWeight: 600, color: "var(--t1)" }}>
+                              {row.amount_eur > 0 ? `${row.amount_eur.toLocaleString()}€ (${Math.abs(row.shares_adjustment)} titres)` : "—"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              </>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: 160, borderRadius: "var(--r-xl)", border: "1px dashed var(--card-border)", background: "var(--bg-card)", gap: 10 }}>
+                <p style={{ fontSize: "0.75rem", color: "var(--t3)" }}>
+                  Lancez la simulation pour évaluer les gains du rebalancing trimestriel.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => rebalanceMutation.mutate("3y")}
+                  style={{ padding: "8px 16px", borderRadius: "var(--r-md)", background: "var(--orange)", color: isDark ? "#0A0A0A" : "#ffffff", border: "none", fontSize: "0.75rem", fontWeight: 600, cursor: "pointer" }}
+                >
+                  Simuler le Rebalancing (3 ans)
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ════════════════════════════════════════════════
+            IDEAL ENTRY PRICES TAB
+        ════════════════════════════════════════════════ */}
+        {activeTab === "entryprices" && (
+          <div style={{ paddingTop: 20, display: "flex", flexDirection: "column", gap: 16 }}>
+            {tickers.length === 0 && !optResult ? (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 160, borderRadius: "var(--r-xl)", border: "1px dashed var(--card-border)", background: "var(--bg-card)" }}>
+                <p style={{ fontSize: "0.75rem", color: "var(--t3)" }}>
+                  Ajoutez des actifs ou sélectionnez un portefeuille pour scanner les prix d'achat idéaux.
+                </p>
+              </div>
+            ) : entryPricesMutation.isPending ? (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 200 }}>
+                <LoadingSpinner label="Détection quantitative des supports techniques et prix d'achat idéaux…" size="lg" />
+              </div>
+            ) : entryPricesResult ? (
+              <>
+                {/* Header info */}
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+                  <div>
+                    <h3 style={{ fontSize: "0.92rem", fontWeight: 600, color: "var(--t1)", margin: 0 }}>
+                      Prix d'Achat Idéaux & Niveaux d'Accumulation Optimaux
+                    </h3>
+                    <p style={{ fontSize: "0.72rem", color: "var(--t3)", marginTop: 3 }}>
+                      Calcul des replis statistiques sur supports majeurs (SMA 50, SMA 200, Bollinger 2σ, RSI 14)
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => entryPricesMutation.mutate()}
+                    disabled={entryPricesMutation.isPending}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 14px", borderRadius: "var(--r-md)", border: "1px solid var(--card-border)", background: "var(--bg-card)", color: "var(--t1)", fontSize: "0.72rem", fontWeight: 600, cursor: "pointer" }}
+                  >
+                    <RefreshCw size={12} className={entryPricesMutation.isPending ? "animate-spin" : ""} />
+                    Scanner les Cours
+                  </button>
+                </div>
+
+                {/* Table of Entry Targets */}
+                <Card variant="default" pad="none" style={{ overflow: "hidden" }}>
+                  <CardHeader
+                    title="Matrice des Prix d'Entrée Cibles"
+                    subtitle="Zone d'achat immédiate vs attente de repli sur repli statistique"
+                    icon={<Target size={13} />}
+                    bordered
+                  />
+                  <div style={{ overflowX: "auto" }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.75rem" }}>
+                      <thead>
+                        <tr style={{ borderBottom: "1px solid var(--card-border)", color: "var(--t3)", textAlign: "left" }}>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Actif</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Cours Actuel</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Prix d'Achat Idéal</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Écart Requis</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Statut</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Supports Clés</th>
+                          <th style={{ padding: "10px 16px", fontWeight: 600 }}>Ordre Limite Suggéré</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {entryPricesResult.map((item) => (
+                          <tr key={item.ticker} style={{ borderBottom: "1px solid var(--card-border)" }}>
+                            <td style={{ padding: "12px 16px", fontWeight: 600, color: "var(--t1)" }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                <TickerLogo ticker={item.ticker} size={18} />
+                                {item.ticker}
+                              </div>
+                            </td>
+                            <td style={{ padding: "12px 16px", fontVariantNumeric: "tabular-nums", fontWeight: 600, color: "var(--t1)" }}>
+                              {item.current_price.toFixed(2)}€
+                            </td>
+                            <td style={{ padding: "12px 16px", fontVariantNumeric: "tabular-nums", fontWeight: 700, color: "var(--orange)" }}>
+                              {item.ideal_buy_price.toFixed(2)}€
+                            </td>
+                            <td style={{ padding: "12px 16px", fontVariantNumeric: "tabular-nums" }}>
+                              <span style={{ color: item.gap_to_target_pct >= 0 ? "var(--green)" : "var(--orange)", fontWeight: 600 }}>
+                                {item.gap_to_target_pct >= 0 ? "0.0%" : `${item.gap_to_target_pct}%`}
+                              </span>
+                            </td>
+                            <td style={{ padding: "12px 16px" }}>
+                              <span
+                                style={{
+                                  display: "inline-block",
+                                  padding: "3px 10px",
+                                  borderRadius: "var(--r-full)",
+                                  fontSize: "0.65rem",
+                                  fontWeight: 700,
+                                  background: item.status === "OPPORTUNITE_ACHAT" ? "var(--green-dim)" : (item.status === "SURACHAT" ? "rgba(244, 67, 54, 0.15)" : "var(--orange-dim)"),
+                                  color: item.status === "OPPORTUNITE_ACHAT" ? "var(--green)" : (item.status === "SURACHAT" ? "var(--red)" : "var(--orange)"),
+                                }}
+                              >
+                                {item.status_label}
+                              </span>
+                            </td>
+                            <td style={{ padding: "12px 16px", fontSize: "0.7rem", color: "var(--t2)" }}>
+                              <div>SMA50 : {item.sma_50.toFixed(2)}€ · SMA200 : {item.sma_200.toFixed(2)}€</div>
+                              <div style={{ color: "var(--t3)", marginTop: 2 }}>Bollinger Basse : {item.bollinger_lower.toFixed(2)}€ · RSI 14 : {item.rsi_14}</div>
+                            </td>
+                            <td style={{ padding: "12px 16px", fontVariantNumeric: "tabular-nums", fontWeight: 700, color: "var(--t1)" }}>
+                              {item.suggested_limit_order.toFixed(2)}€
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+
+                {/* Rationale Cards */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12 }}>
+                  {entryPricesResult.map((item) => (
+                    <Card key={item.ticker} variant="default" pad="md">
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <TickerLogo ticker={item.ticker} size={16} />
+                          <span style={{ fontWeight: 700, fontSize: "0.8rem", color: "var(--t1)" }}>{item.ticker}</span>
+                        </div>
+                        <span style={{ fontSize: "0.65rem", color: item.status_color, fontWeight: 600 }}>{item.status_label}</span>
+                      </div>
+                      <p style={{ fontSize: "0.72rem", color: "var(--t2)", lineHeight: 1.5, margin: 0 }}>
+                        {item.rationale}
+                      </p>
+                    </Card>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: 160, borderRadius: "var(--r-xl)", border: "1px dashed var(--card-border)", background: "var(--bg-card)", gap: 10 }}>
+                <p style={{ fontSize: "0.75rem", color: "var(--t3)" }}>
+                  Scannez les cours pour afficher les prix d'achat idéaux et niveaux d'accumulation.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => entryPricesMutation.mutate()}
+                  style={{ padding: "8px 16px", borderRadius: "var(--r-md)", background: "var(--orange)", color: isDark ? "#0A0A0A" : "#ffffff", border: "none", fontSize: "0.75rem", fontWeight: 600, cursor: "pointer" }}
+                >
+                  Détecter les Prix d'Achat Idéaux
+                </button>
               </div>
             )}
           </div>
@@ -1712,6 +2534,60 @@ interface PortfolioTemplate {
 }
 
 const PORTFOLIO_TEMPLATES: PortfolioTemplate[] = [
+  {
+    id:          "pf_2_low_risk",
+    name:        "PF_2_low_RISK (Forteresses & Momentum Stable)",
+    description: "Portefeuille à risque minimal : 12 entreprises hyper-ancrées (JNJ, PG, BRK-B, COST, CME, CB, AFL, NVS, ALIZY, RY, V, LIN) avec bilans forteresses, aucun crash récent (Max DD -7%), stabilisées par SPY, TLT et GLD.",
+    theme:       "Anti-Crash · 12 Moats Mondiaux · Or & Trésor US",
+    tickers:     ["TLT", "LIN", "CB", "COST", "ALIZY", "SPY", "GLD", "CME", "PG", "RY", "JNJ", "BRK-B", "NVS", "V", "AFL"],
+    method:      "HRP",
+    color:       "#16A34A",
+  },
+  {
+    id:          "large_cap_global_15",
+    name:        "Large-Cap Global Balanced (15 Stocks + ETF + Or)",
+    description: "Portefeuille institutionnel 5 secteurs, 3 continents : 15 titres de qualité (MSFT, AAPL, ASML, SONY, LVMH, etc.) équilibrés par SPY, TLT et l'Or physique (GLD). Cible 10-15% / an.",
+    theme:       "Stockpicking 5 Secteurs · International · Or & ETFs",
+    tickers:     ["MSFT", "AAPL", "ASML", "GOOGL", "SONY", "AMZN", "LVMUY", "COST", "LLY", "NVO", "AZN", "BRK-B", "JPM", "TSM", "LIN", "SPY", "TLT", "GLD"],
+    method:      "HRP",
+    color:       "#004AC6",
+  },
+  {
+    id:          "all_weather_dalio",
+    name:        "All-Weather (Ray Dalio)",
+    description: "Équilibre tout-temps multi-actifs : 30% Actions US, 40% Bons du Trésor Longs, 15% Trésor Moyen terme et 15% Or.",
+    theme:       "ETFs Multi-Actifs · Or · All-Weather",
+    tickers:     ["VTI", "TLT", "IEF", "GLD"],
+    method:      "HRP",
+    color:       "#C9B178",
+  },
+  {
+    id:          "permanent_portfolio",
+    name:        "Permanent Portfolio (Browne)",
+    description: "Anti-fragilité institutionnelle 4x25% : Actions (SPY), Bons Long Terme (TLT), Cash/Court Terme (SHY) et Or (GLD).",
+    theme:       "Anti-Crise · Or · Déflation & Inflation",
+    tickers:     ["SPY", "TLT", "SHY", "GLD"],
+    method:      "EqualWeights",
+    color:       "#E8A87C",
+  },
+  {
+    id:          "golden_butterfly",
+    name:        "Golden Butterfly",
+    description: "Variante surperformante du Permanent : Grand Capital (VTI), Small-caps (IWM), Obligations (TLT, SHY) et Or (GLD).",
+    theme:       "Croissance & Résilience · Or",
+    tickers:     ["VTI", "IWM", "TLT", "SHY", "GLD"],
+    method:      "EqualWeights",
+    color:       "#86B38A",
+  },
+  {
+    id:          "global_balanced_603010",
+    name:        "Global Multi-Asset (60/30/10)",
+    description: "Équilibre moderne mondial : 60% Actions globales (VTI, VEA), 30% Obligations (BND) et 10% Or (GLD).",
+    theme:       "Diversification Globale · Or",
+    tickers:     ["VTI", "VEA", "BND", "GLD"],
+    method:      "HRP",
+    color:       "#7AA7E8",
+  },
   {
     id:          "ai_titans",
     name:        "AI Titans",

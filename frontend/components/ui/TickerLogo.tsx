@@ -36,12 +36,14 @@ export default function TickerLogo({ ticker, size = 24, className, rounded = tru
     enabled: !!tk && !tk.startsWith("^"),
   });
 
-  // Multi-source fallback chain. Pure tickers without domain still try FMP.
+  // Clean fallback chain: Google Favicon service with graceful fallback to CSS initials avatar.
   const sources = useMemo(() => {
     const out: string[] = [];
-    if (data?.url) out.push(data.url);                                              // clearbit (best quality, needs domain)
-    out.push(`https://financialmodelingprep.com/image-stock/${tk}.png`);           // FMP free, no key, US-heavy
-    if (data?.domain) out.push(`https://www.google.com/s2/favicons?sz=64&domain=${data.domain}`); // last resort favicon
+    if (data?.url && !data.url.includes("logo.clearbit.com")) {
+      out.push(data.url);
+    } else if (data?.domain) {
+      out.push(`https://www.google.com/s2/favicons?sz=64&domain=${data.domain}`);
+    }
     return out;
   }, [data?.url, data?.domain, tk]);
 
@@ -71,7 +73,7 @@ export default function TickerLogo({ ticker, size = 24, className, rounded = tru
           fontWeight: 700,
           color: "#fff",
           letterSpacing: "-0.02em",
-          fontFamily: "Manrope, DM Sans, sans-serif",
+          fontFamily: "DM Sans, sans-serif",
         }}>
           {initials(tk)}
         </span>

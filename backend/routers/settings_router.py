@@ -136,7 +136,7 @@ def reset_preferences(user: dict = Depends(get_current_user)) -> Any:
 
 
 @router.get("/status")
-def get_status() -> Any:
+def get_status(user: dict = Depends(get_current_user)) -> Any:
     _ENV_KEYS = [
         "ALPHA_VANTAGE_API_KEY",
         "FRED_API_KEY",

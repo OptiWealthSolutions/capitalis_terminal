@@ -597,7 +597,7 @@ function LeaderboardCard() {
     <div style={{ background: "var(--bg-card)", border: "1px solid var(--card-border)", borderRadius: "var(--r-xl)", overflow: "hidden" }}>
       <div style={{ padding: "14px 18px 12px", borderBottom: "1px solid var(--card-border)", display: "flex", alignItems: "center", gap: 8 }}>
         <Trophy size={14} style={{ color: "var(--orange)" }} />
-        <span style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontWeight: 700, fontSize: "0.8rem", color: "var(--t1)" }}>
+        <span style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: "0.8rem", color: "var(--t1)" }}>
           Performance ranking
         </span>
       </div>
@@ -674,7 +674,7 @@ function TrendingCard({ posts }: { posts: Post[] }) {
     <div style={{ background: "var(--bg-card)", border: "1px solid var(--card-border)", borderRadius: "var(--r-xl)", overflow: "hidden" }}>
       <div style={{ padding: "14px 18px 12px", borderBottom: "1px solid var(--card-border)", display: "flex", alignItems: "center", gap: 8 }}>
         <TrendingUp size={14} style={{ color: "var(--orange)" }} />
-        <span style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontWeight: 700, fontSize: "0.8rem", color: "var(--t1)" }}>
+        <span style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: "0.8rem", color: "var(--t1)" }}>
           Trending tickers
         </span>
       </div>
@@ -753,7 +753,7 @@ export default function CommunityPage() {
         <p style={{ fontSize: "0.7rem", fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--t3)", marginBottom: 6 }}>
           Capitalis
         </p>
-        <h1 style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontWeight: 700, fontSize: "1.75rem", letterSpacing: "-0.015em", color: "var(--t1)", lineHeight: 1.2, margin: 0 }}>
+        <h1 style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: "1.75rem", letterSpacing: "-0.015em", color: "var(--t1)", lineHeight: 1.2, margin: 0 }}>
           Community
         </h1>
       </div>
@@ -870,7 +870,7 @@ export default function CommunityPage() {
             <div style={{ background: "var(--bg-card)", border: "1px solid var(--card-border)", borderRadius: "var(--r-xl)", overflow: "hidden" }}>
               <div style={{ padding: "14px 18px 12px", borderBottom: "1px solid var(--card-border)", display: "flex", alignItems: "center", gap: 8 }}>
                 <BarChart2 size={14} style={{ color: "var(--orange)" }} />
-                <span style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontWeight: 700, fontSize: "0.8rem", color: "var(--t1)" }}>
+                <span style={{ fontFamily: "DM Sans, sans-serif", fontWeight: 700, fontSize: "0.8rem", color: "var(--t1)" }}>
                   Active polls
                   <span style={{ marginLeft: 6, fontSize: "0.65rem", fontWeight: 400, color: "var(--t3)" }}>{polls.length}</span>
                 </span>

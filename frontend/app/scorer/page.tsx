@@ -131,7 +131,8 @@ export default function ScorerPage() {
   });
 
   const runScorer = useMutation({
-    mutationFn: () => post<ScorerResult>("/scorer/run", { weights }),
+    mutationFn: (overrideWeights?: Record<string, number> | void) =>
+      post<ScorerResult>("/scorer/run", { weights: overrideWeights || weights }),
     onSuccess: (data) => {
       setResult(data);
       const first = data.assets?.[0];
@@ -151,6 +152,7 @@ export default function ScorerPage() {
     setWeights({ ...preset.weights });
     setActivePreset(preset.id);
     setShowCustom(false);
+    runScorer.mutate(preset.weights);
   };
 
   const handleSliderChange = (key: string, val: number) => {
@@ -337,7 +339,7 @@ export default function ScorerPage() {
             <p style={{ fontSize: "0.7rem", fontWeight: 500, letterSpacing: "0.06em", color: "var(--t3)", marginBottom: 4 }}>
               {t.scorer.breadcrumb}
             </p>
-            <h1 style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.75rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.015em", lineHeight: 1.15 }}>
+            <h1 style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.75rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.015em", lineHeight: 1.15 }}>
               {t.scorer.pageTitle}
             </h1>
             <p style={{ fontSize: "0.82rem", color: "var(--t3)", marginTop: 4, maxWidth: 580 }}>
@@ -410,7 +412,7 @@ export default function ScorerPage() {
                 const isRec    = recommendations?.scorerPreset === preset.id;
                 const isActive = activePreset === preset.id;
                 return (
-                  <button key={preset.id} onClick={() => { applyPreset(preset); runScorer.mutate(); }}
+                  <button key={preset.id} onClick={() => applyPreset(preset)}
                     style={{ textAlign: "left", padding: "16px 18px", borderRadius: "var(--r-xl)",
                       border: `1px solid ${isActive ? "var(--orange)" : isRec ? "rgba(0,74,198,0.3)" : "var(--card-border)"}`,
                       background: isActive ? "var(--orange-dim)" : "var(--bg-card)",
@@ -437,7 +439,7 @@ export default function ScorerPage() {
               style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 18px", background: "none", border: "none", cursor: "pointer" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <Sliders size={13} style={{ color: "var(--orange)" }} />
-                <span style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "0.82rem", fontWeight: 600, color: "var(--t1)" }}>Custom Weights</span>
+                <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.82rem", fontWeight: 600, color: "var(--t1)" }}>Custom Weights</span>
                 <span style={{
                   fontSize: "0.6rem", fontWeight: 700, padding: "1px 8px", borderRadius: "9999px",
                   background: totalOk ? "rgba(134,179,138,0.15)" : "var(--orange-dim)",
@@ -618,7 +620,7 @@ export default function ScorerPage() {
                   </p>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <TickerLogo ticker={activeTicker || ""} size={32} />
-                    <h2 style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.1rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.01em" }}>
+                    <h2 style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.1rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.01em" }}>
                       {activeName} <span style={{ color: "var(--t3)", fontWeight: 500, fontSize: "0.85rem" }}>({activeTicker})</span>
                     </h2>
                   </div>
@@ -629,7 +631,7 @@ export default function ScorerPage() {
                   <CircularGauge value={universeRank.percentile} size={180} stroke={16} />
                 </div>
 
-                <p style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.08em", color: band.color, textAlign: "center", textTransform: "uppercase" }}>
+                <p style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.08em", color: band.color, textAlign: "center", textTransform: "uppercase" }}>
                   {band.label}
                 </p>
 
@@ -637,19 +639,19 @@ export default function ScorerPage() {
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", paddingTop: 12, borderTop: "1px solid var(--card-border)" }}>
                   <div>
                     <p style={{ fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--t3)" }}>Sector Rank</p>
-                    <p style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.95rem", fontWeight: 700, color: "var(--t1)", marginTop: 2 }}>
+                    <p style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.95rem", fontWeight: 700, color: "var(--t1)", marginTop: 2 }}>
                       {sectorPeers.total > 0 ? `#${sectorPeers.rank}/${sectorPeers.total}` : "—"}
                     </p>
                   </div>
                   <div>
                     <p style={{ fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--t3)" }}>Score brut</p>
-                    <p style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.95rem", fontWeight: 700, color: "var(--t1)", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>
+                    <p style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.95rem", fontWeight: 700, color: "var(--t1)", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>
                       {activeScore.toFixed(3)}
                     </p>
                   </div>
                   <div>
                     <p style={{ fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--t3)" }}>Volatility</p>
-                    <p style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.95rem", fontWeight: 700, color: "var(--t1)", marginTop: 2 }}>
+                    <p style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.95rem", fontWeight: 700, color: "var(--t1)", marginTop: 2 }}>
                       {(() => {
                         const v = Number(getSafeValue(activeAsset, "Vol_Ann") ?? 0) * 100;
                         if (v > 35) return "High";
@@ -674,7 +676,7 @@ export default function ScorerPage() {
                       <div key={sf.key}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
                           <span style={{ fontSize: "0.84rem", color: "var(--t1)", fontWeight: 500 }}>{sf.label} Score</span>
-                          <span style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.84rem", fontWeight: 700, color: "var(--t1)", fontVariantNumeric: "tabular-nums" }}>
+                          <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.84rem", fontWeight: 700, color: "var(--t1)", fontVariantNumeric: "tabular-nums" }}>
                             {v.toFixed(0)}<span style={{ color: "var(--t3)", fontWeight: 500 }}>/100</span>
                           </span>
                         </div>
@@ -744,7 +746,7 @@ export default function ScorerPage() {
                 <p style={{ fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "rgba(180,197,255,0.6)", marginBottom: 6 }}>
                   Percentile global
                 </p>
-                <p style={{ fontFamily: "Manrope, sans-serif", fontSize: "1.85rem", fontWeight: 700, letterSpacing: "-0.02em", color: "#fff", lineHeight: 1 }}>
+                <p style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.85rem", fontWeight: 700, letterSpacing: "-0.02em", color: "#fff", lineHeight: 1 }}>
                   {universeRank.percentile.toFixed(1)}<span style={{ fontSize: "0.85rem", color: "rgba(180,197,255,0.6)" }}>/100</span>
                 </p>
                 <p style={{ fontSize: "0.7rem", color: "rgba(180,197,255,0.6)", marginTop: 6 }}>
@@ -755,7 +757,7 @@ export default function ScorerPage() {
                 <p style={{ fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "rgba(180,197,255,0.6)", marginBottom: 6 }}>
                   Rang sectoriel
                 </p>
-                <p style={{ fontFamily: "Manrope, sans-serif", fontSize: "1.85rem", fontWeight: 700, letterSpacing: "-0.02em", color: "#fff", lineHeight: 1 }}>
+                <p style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.85rem", fontWeight: 700, letterSpacing: "-0.02em", color: "#fff", lineHeight: 1 }}>
                   #{sectorPeers.rank}<span style={{ fontSize: "0.85rem", color: "rgba(180,197,255,0.6)" }}> / {sectorPeers.total}</span>
                 </p>
                 <p style={{ fontSize: "0.7rem", color: "rgba(180,197,255,0.6)", marginTop: 6 }}>
@@ -766,7 +768,7 @@ export default function ScorerPage() {
                 <p style={{ fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "rgba(180,197,255,0.6)", marginBottom: 6 }}>
                   Écart vs. médiane
                 </p>
-                <p style={{ fontFamily: "Manrope, sans-serif", fontSize: "1.85rem", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1, color: universeRank.percentile >= 50 ? "#86B38A" : "#D48585" }}>
+                <p style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.85rem", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1, color: universeRank.percentile >= 50 ? "#86B38A" : "#D48585" }}>
                   {universeRank.percentile >= 50 ? "+" : ""}{(universeRank.percentile - 50).toFixed(1)}%
                 </p>
                 <p style={{ fontSize: "0.7rem", color: "rgba(180,197,255,0.6)", marginTop: 6 }}>
@@ -778,7 +780,7 @@ export default function ScorerPage() {
             {/* ── Comprehensive Factor Database ── */}
             <section style={{ background: "var(--bg-card)", border: "1px solid var(--card-border)", borderRadius: "var(--r-xl)", overflow: "hidden" }}>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "14px 20px", borderBottom: "1px solid var(--card-border)" }}>
-                <h3 style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "0.92rem", fontWeight: 700, color: "var(--t1)" }}>Base de facteurs · {displayData?.count ?? assets.length} actifs</h3>
+                <h3 style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.92rem", fontWeight: 700, color: "var(--t1)" }}>Base de facteurs · {displayData?.count ?? assets.length} actifs</h3>
                 <button onClick={() => downloadCSV("scorer_results.csv", enriched)}
                   style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 5, background: "transparent", border: "1px solid var(--card-border)", borderRadius: "var(--r-sm)", padding: "4px 10px", fontSize: "0.7rem", color: "var(--t3)", cursor: "pointer" }}>
                   <Download size={11} /> CSV
@@ -831,7 +833,7 @@ export default function ScorerPage() {
                           <td style={{ padding: "10px 16px", whiteSpace: "nowrap" }}>
                             <Link href={`/equity?ticker=${encodeURIComponent(tk)}`} onClick={e => e.stopPropagation()} style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
                               <TickerLogo ticker={tk} size={28} />
-                              <span style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.84rem", fontWeight: 700, color: "var(--orange)" }}>{tk}</span>
+                              <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.84rem", fontWeight: 700, color: "var(--orange)" }}>{tk}</span>
                             </Link>
                           </td>
                           <td style={{ padding: "10px 16px", color: "var(--t1)", fontSize: "0.78rem", maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -847,7 +849,7 @@ export default function ScorerPage() {
                           <td style={{ padding: "10px 16px" }}>
                             <span style={{
                               display: "inline-block", minWidth: 44, textAlign: "center",
-                              fontFamily: "Manrope, sans-serif", fontSize: "0.78rem", fontWeight: 700,
+                              fontFamily: "DM Sans, sans-serif", fontSize: "0.78rem", fontWeight: 700,
                               padding: "3px 10px", borderRadius: "9999px",
                               background: "var(--orange-dim)", color: "var(--orange)",
                               border: "1px solid var(--orange-border)",
@@ -860,7 +862,7 @@ export default function ScorerPage() {
                             const v = Number(getSafeValue(asset, k) ?? 0);
                             const low = v < 50;
                             return (
-                              <td key={k} style={{ padding: "10px 16px", fontFamily: "Manrope, sans-serif", fontSize: "0.78rem", fontWeight: 600, color: low ? "var(--red)" : "var(--t1)", fontVariantNumeric: "tabular-nums" }}>
+                              <td key={k} style={{ padding: "10px 16px", fontFamily: "DM Sans, sans-serif", fontSize: "0.78rem", fontWeight: 600, color: low ? "var(--red)" : "var(--t1)", fontVariantNumeric: "tabular-nums" }}>
                                 {v.toFixed(0)}
                               </td>
                             );
@@ -918,7 +920,7 @@ function CircularGauge({ value, size = 180, stroke = 16 }: { value: number; size
       />
       <text x="50%" y="50%" dy="-2"
         textAnchor="middle" dominantBaseline="middle"
-        style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: size * 0.30, fontWeight: 700, fill: "var(--t1)" }}>
+        style={{ fontFamily: "DM Sans, sans-serif", fontSize: size * 0.30, fontWeight: 700, fill: "var(--t1)" }}>
         {Math.round(v)}
       </text>
       <text x="50%" y="50%" dy={size * 0.18}

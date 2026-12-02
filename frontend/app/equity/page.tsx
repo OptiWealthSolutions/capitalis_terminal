@@ -50,6 +50,7 @@ interface HoldersData {
   mutualfunds: HolderRow[];
   insider_transactions: InsiderTx[];
   insider_roster: InsiderRoster[];
+  unavailable?: boolean;
 }
 interface HolderColDef {
   key: string; label: string; num?: boolean; fmt?: (v: unknown) => string;
@@ -135,6 +136,7 @@ export default function EquityPage() {
     queryKey: ["equity-holders", ticker],
     queryFn: () => get(`/equity/${encodeURIComponent(ticker)}/holders`),
     enabled: !!ticker, staleTime: 6 * 3_600_000,
+    retry: false,
   });
 
   const handleSearch = () => {
@@ -175,7 +177,7 @@ export default function EquityPage() {
         <div style={{ marginBottom: 20, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
           <div>
             <p style={{ fontSize: "0.7rem", fontWeight: 500, letterSpacing: "0.06em", color: "var(--t3)", marginBottom: 4, textTransform: "uppercase" }}>Deep dive</p>
-            <h1 style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.75rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.015em", lineHeight: 1.15 }}>{t.equity.title}</h1>
+            <h1 style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.75rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.015em", lineHeight: 1.15 }}>{t.equity.title}</h1>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           {/* Watchlist heart button */}
@@ -285,7 +287,7 @@ export default function EquityPage() {
             {/* Identity + price row */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 22px", gap: 16, flexWrap: "wrap" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
-                <span style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.5rem", fontWeight: 800, color: "var(--orange)", letterSpacing: "-0.01em", flexShrink: 0 }}>
+                <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.5rem", fontWeight: 800, color: "var(--orange)", letterSpacing: "-0.01em", flexShrink: 0 }}>
                   {ticker}
                 </span>
                 <div style={{ minWidth: 0 }}>
@@ -301,7 +303,7 @@ export default function EquityPage() {
               </div>
               {currentPrice != null && (
                 <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexShrink: 0 }}>
-                  <span style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.9rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>
+                  <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.9rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>
                     {formatCurrency(currentPrice, (fund.currency as string) ?? "USD")}
                   </span>
                   {dayChange !== null && dayChangePct !== null && (
@@ -336,7 +338,7 @@ export default function EquityPage() {
                   {strip.map((m) => (
                     <div key={m.label} style={{ display: "flex", flexDirection: "column", paddingRight: 28 }}>
                       <span style={{ fontSize: "0.56rem", fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: "var(--t3)" }}>{m.label}</span>
-                      <span style={{ fontFamily: "Manrope, sans-serif", fontSize: "0.8rem", fontWeight: 600, color: "var(--t1)", fontVariantNumeric: "tabular-nums", marginTop: 2 }}>{m.value}</span>
+                      <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.8rem", fontWeight: 600, color: "var(--t1)", fontVariantNumeric: "tabular-nums", marginTop: 2 }}>{m.value}</span>
                     </div>
                   ))}
                   {low52 != null && high52 != null && pos52 != null && (
@@ -423,7 +425,7 @@ export default function EquityPage() {
                 {/* Price Performance card */}
                 <div style={{ background: "var(--bg-card)", border: "1px solid var(--card-border)", borderRadius: "var(--r-xl)", overflow: "hidden" }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px", borderBottom: "1px solid var(--card-border)" }}>
-                    <span style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1rem", fontWeight: 700, color: "var(--t1)" }}>Price Performance</span>
+                    <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1rem", fontWeight: 700, color: "var(--t1)" }}>Price Performance</span>
                     <div style={{ display: "flex", gap: 4 }}>
                       {OV_PERIODS.map(p => (
                         <button key={p.value} onClick={() => setPeriod(p.value)}
@@ -464,7 +466,7 @@ export default function EquityPage() {
                 {incomeRows.length > 0 && (
                   <div style={{ background: "var(--bg-card)", border: "1px solid var(--card-border)", borderRadius: "var(--r-xl)", overflow: "hidden" }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 20px", borderBottom: "1px solid var(--card-border)" }}>
-                      <span style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1rem", fontWeight: 700, color: "var(--t1)" }}>Income Statement (TTM)</span>
+                      <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1rem", fontWeight: 700, color: "var(--t1)" }}>Income Statement (TTM)</span>
                       <button onClick={() => setTab("financials")} style={{ fontSize: "0.7rem", color: "var(--orange)", background: "none", border: "none", cursor: "pointer", padding: 0, textDecoration: "underline" }}>View Full Financials</button>
                     </div>
                     <div style={{ padding: "0" }}>
@@ -498,7 +500,7 @@ export default function EquityPage() {
                 {/* Key Statistics card */}
                 <div style={{ background: "#0F172A", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "var(--r-xl)", overflow: "hidden" }}>
                   <div style={{ padding: "14px 20px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
-                    <span style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1rem", fontWeight: 700, color: "#F1F5F9" }}>Key Statistics</span>
+                    <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1rem", fontWeight: 700, color: "#F1F5F9" }}>Key Statistics</span>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", padding: "4px 0" }}>
                     {[
@@ -511,7 +513,7 @@ export default function EquityPage() {
                     ].map((stat, i) => (
                       <div key={stat.label} style={{ padding: "14px 20px", borderBottom: i < 4 ? "1px solid rgba(255,255,255,0.06)" : "none", borderRight: i % 2 === 0 ? "1px solid rgba(255,255,255,0.06)" : "none" }}>
                         <p style={{ fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: "rgba(241,245,249,0.45)", marginBottom: 6 }}>{stat.label}</p>
-                        <p style={{ fontFamily: "Manrope, sans-serif", fontSize: "1.15rem", fontWeight: 700, color: "#F1F5F9", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" }}>{stat.value}</p>
+                        <p style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.15rem", fontWeight: 700, color: "#F1F5F9", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" }}>{stat.value}</p>
                       </div>
                     ))}
                   </div>
@@ -540,7 +542,7 @@ export default function EquityPage() {
                 {insiders.length > 0 && (
                   <div style={{ background: "var(--bg-card)", border: "1px solid var(--card-border)", borderRadius: "var(--r-xl)", overflow: "hidden" }}>
                     <div style={{ padding: "14px 20px", borderBottom: "1px solid var(--card-border)" }}>
-                      <span style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1rem", fontWeight: 700, color: "var(--t1)" }}>Recent Insider Trading</span>
+                      <span style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1rem", fontWeight: 700, color: "var(--t1)" }}>Recent Insider Trading</span>
                     </div>
                     <div>
                       {insiders.map((ins, i) => {
@@ -1035,7 +1037,7 @@ function FinancialsFull({ data, view, isDark }: { data: FinancialPeriod; view: F
     borderRadius: "var(--r-xl)", overflow: "hidden",
   };
   const CARD_HDR: React.CSSProperties = {
-    fontFamily: "Manrope, DM Sans, sans-serif",
+    fontFamily: "DM Sans, sans-serif",
     fontSize: "0.88rem", fontWeight: 700, color: "var(--t1)",
     padding: "14px 16px", borderBottom: "1px solid var(--card-border)",
   };
@@ -1061,7 +1063,7 @@ function FinancialsFull({ data, view, isDark }: { data: FinancialPeriod; view: F
         {/* Revenue */}
         <div style={{ padding: "14px 16px", borderRight: "1px solid var(--card-border)" }}>
           <div style={{ fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--t3)", marginBottom: 6 }}>Revenue</div>
-          <div style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.15rem", fontWeight: 700, color: "var(--t1)", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" }}>
+          <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.15rem", fontWeight: 700, color: "var(--t1)", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" }}>
             {latestRev != null ? fmtBig(latestRev) : "—"}
           </div>
           {revGrowth != null && (
@@ -1073,7 +1075,7 @@ function FinancialsFull({ data, view, isDark }: { data: FinancialPeriod; view: F
         {/* Gross Margin */}
         <div style={{ padding: "14px 16px", borderRight: "1px solid var(--card-border)" }}>
           <div style={{ fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--t3)", marginBottom: 6 }}>Gross Margin</div>
-          <div style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.15rem", fontWeight: 700, color: latestGM != null && latestGM > 0.3 ? "var(--green)" : "var(--t1)", fontVariantNumeric: "tabular-nums" }}>
+          <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.15rem", fontWeight: 700, color: latestGM != null && latestGM > 0.3 ? "var(--green)" : "var(--t1)", fontVariantNumeric: "tabular-nums" }}>
             {latestGM != null ? `${(latestGM * 100).toFixed(1)}%` : "—"}
           </div>
           <div style={{ marginTop: 4, fontSize: "0.62rem", color: "var(--t3)" }}>of revenue</div>
@@ -1081,7 +1083,7 @@ function FinancialsFull({ data, view, isDark }: { data: FinancialPeriod; view: F
         {/* Operating Margin */}
         <div style={{ padding: "14px 16px", borderRight: "1px solid var(--card-border)" }}>
           <div style={{ fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--t3)", marginBottom: 6 }}>Op. Margin</div>
-          <div style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.15rem", fontWeight: 700, color: latestOM != null ? (latestOM >= 0 ? "var(--green)" : "var(--red)") : "var(--t1)", fontVariantNumeric: "tabular-nums" }}>
+          <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.15rem", fontWeight: 700, color: latestOM != null ? (latestOM >= 0 ? "var(--green)" : "var(--red)") : "var(--t1)", fontVariantNumeric: "tabular-nums" }}>
             {latestOM != null ? `${(latestOM * 100).toFixed(1)}%` : "—"}
           </div>
           <div style={{ marginTop: 4, fontSize: "0.62rem", color: "var(--t3)" }}>EBIT / Revenue</div>
@@ -1089,7 +1091,7 @@ function FinancialsFull({ data, view, isDark }: { data: FinancialPeriod; view: F
         {/* Net Income */}
         <div style={{ padding: "14px 16px", borderRight: "1px solid var(--card-border)" }}>
           <div style={{ fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--t3)", marginBottom: 6 }}>Net Income</div>
-          <div style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.15rem", fontWeight: 700, color: latestNI != null ? (latestNI >= 0 ? "var(--green)" : "var(--red)") : "var(--t1)", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" }}>
+          <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.15rem", fontWeight: 700, color: latestNI != null ? (latestNI >= 0 ? "var(--green)" : "var(--red)") : "var(--t1)", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" }}>
             {latestNI != null ? fmtBig(latestNI) : "—"}
           </div>
           {niGrowth != null && (
@@ -1101,7 +1103,7 @@ function FinancialsFull({ data, view, isDark }: { data: FinancialPeriod; view: F
         {/* EPS Diluted */}
         <div style={{ padding: "14px 16px" }}>
           <div style={{ fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--t3)", marginBottom: 6 }}>EPS Diluted</div>
-          <div style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.15rem", fontWeight: 700, color: latestEPS != null ? (latestEPS >= 0 ? "var(--t1)" : "var(--red)") : "var(--t1)", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" }}>
+          <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.15rem", fontWeight: 700, color: latestEPS != null ? (latestEPS >= 0 ? "var(--t1)" : "var(--red)") : "var(--t1)", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" }}>
             {latestEPS != null ? `$${latestEPS.toFixed(2)}` : "—"}
           </div>
           <div style={{ marginTop: 4, fontSize: "0.62rem", color: "var(--t3)" }}>per diluted share</div>
@@ -1958,10 +1960,28 @@ function HoldersSection({ data, loading }: { data: HoldersData | undefined; load
       <SkeletonChart height={200} />
     </div>
   );
-  if (!data) return null;
+  if (!data || (data.unavailable && (!data.institutional || data.institutional.length === 0))) {
+    return (
+      <div style={{
+        border: "1px solid var(--card-border)", background: "var(--bg-card)",
+        borderRadius: "var(--r-xl)", padding: 32, textAlign: "center", color: "var(--t3)", fontSize: "0.85rem",
+      }}>
+        Données d&apos;actionnariat non disponibles pour ce titre.
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      {data.unavailable && (
+        <div style={{
+          padding: "10px 14px", background: "rgba(234, 179, 8, 0.08)",
+          border: "1px solid rgba(234, 179, 8, 0.25)", borderRadius: "var(--r-md)",
+          color: "var(--t2)", fontSize: "0.78rem",
+        }}>
+          Données d&apos;actionnariat temporairement partielles ou indisponibles auprès du fournisseur.
+        </div>
+      )}
       {/* Major summary */}
       {data.major_summary && data.major_summary.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

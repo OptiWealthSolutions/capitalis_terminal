@@ -12,7 +12,7 @@ from typing import Any
 
 from fastapi import Depends, HTTPException, status
 
-from .auth.jwt_handler import get_current_user
+from .auth.jwt_handler import dev_bypass_enabled, get_current_user
 from .db import get_subscription
 
 # ---------------------------------------------------------------------------
@@ -36,6 +36,8 @@ PLAN_LIMITS: dict[str, dict[str, Any]] = {
         "ml_alpha":             False,
         "ml_alpha_conviction":  False,
         "tracker_portfolios":   1,
+        "decision_engine":      False,
+        "ai_research":          False,
     },
     "pro": {
         "max_portfolios":       5,
@@ -51,6 +53,8 @@ PLAN_LIMITS: dict[str, dict[str, Any]] = {
         "ml_alpha":             False,
         "ml_alpha_conviction":  False,
         "tracker_portfolios":   None,    # unlimited
+        "decision_engine":      True,
+        "ai_research":          False,
     },
     "premium": {
         "max_portfolios":       None,    # unlimited
@@ -66,6 +70,8 @@ PLAN_LIMITS: dict[str, dict[str, Any]] = {
         "ml_alpha":             True,
         "ml_alpha_conviction":  True,
         "tracker_portfolios":   None,
+        "decision_engine":      True,
+        "ai_research":          True,
     },
     # Legacy alias — existing subs stored as "institutional" still resolve
     # to the new Premium tier.
@@ -83,6 +89,8 @@ PLAN_LIMITS: dict[str, dict[str, Any]] = {
         "ml_alpha":             True,
         "ml_alpha_conviction":  True,
         "tracker_portfolios":   None,
+        "decision_engine":      True,
+        "ai_research":          True,
     },
 }
 
@@ -92,6 +100,8 @@ PLAN_LIMITS: dict[str, dict[str, Any]] = {
 # ---------------------------------------------------------------------------
 
 def get_plan_for_user(user_id: str) -> str:
+    if dev_bypass_enabled():
+        return "institutional"
     sub = get_subscription(user_id)
     if not sub:
         return "free"

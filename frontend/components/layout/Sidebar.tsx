@@ -10,7 +10,8 @@ import { useI18n } from "@/lib/i18n";
 import {
   LayoutDashboard, SlidersHorizontal, Target, Map,
   PieChart, LineChart, Microscope, FileText, Settings, BookOpen,
-  Search, Bell, ChevronLeft, ChevronRight, Users,
+  Search, Bell, ChevronLeft, ChevronRight, Users, Compass, GitCompare,
+  ShieldAlert, ListChecks,
   type LucideProps,
 } from "lucide-react";
 import type { ForwardRefExoticComponent, RefAttributes } from "react";
@@ -99,6 +100,10 @@ export default function Sidebar({ isOpen, onClose, isCollapsed, onToggleCollapse
     { href: "/value-chain",  label: t.nav.valueChain,  icon: Map },
     { href: "/portfolio",    label: t.nav.portfolio,   icon: PieChart,          section: t.sections.capital },
     { href: "/tracker",      label: t.nav.tracker,     icon: LineChart },
+    { href: "/decision",     label: t.nav.decision,    icon: ListChecks },
+    { href: "/roadmap",      label: t.nav.roadmap,     icon: Compass },
+    { href: "/comparison",   label: t.nav.comparison,  icon: GitCompare },
+    { href: "/stress-testing", label: t.nav.stressTesting, icon: ShieldAlert },
     { href: "/equity",       label: t.nav.equity,      icon: Microscope,        section: t.sections.deepDive },
     { href: "/alerts",       label: t.nav.alerts,      icon: Bell },
     { href: "/community",    label: t.nav.community,   icon: Users,             section: "Community" },

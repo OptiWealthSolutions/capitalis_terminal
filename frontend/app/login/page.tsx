@@ -60,7 +60,7 @@ export default function LoginPage() {
           <div className="flex items-center gap-2.5 mb-16">
             <span
               style={{
-                fontFamily: "Manrope, sans-serif",
+                fontFamily: "DM Sans, sans-serif",
                 fontWeight: 700,
                 fontSize: "1.125rem",
                 letterSpacing: "-0.015em",
@@ -86,7 +86,7 @@ export default function LoginPage() {
           {/* Tagline */}
           <p
             style={{
-              fontFamily: "Manrope, sans-serif",
+              fontFamily: "DM Sans, sans-serif",
               fontWeight: 700,
               fontSize: "1.75rem",
               lineHeight: 1.25,
@@ -138,7 +138,7 @@ export default function LoginPage() {
           <div className="flex lg:hidden items-center gap-2 mb-10">
             <span
               style={{
-                fontFamily: "Manrope, sans-serif",
+                fontFamily: "DM Sans, sans-serif",
                 fontWeight: 700,
                 fontSize: "1rem",
                 letterSpacing: "-0.015em",
@@ -160,7 +160,7 @@ export default function LoginPage() {
           >
             <h2
               style={{
-                fontFamily: "Manrope, sans-serif",
+                fontFamily: "DM Sans, sans-serif",
                 fontWeight: 700,
                 fontSize: "1.125rem",
                 letterSpacing: "-0.015em",
@@ -286,7 +286,7 @@ export default function LoginPage() {
                   borderRadius: "var(--r-md)",
                   padding: "12px 0",
                   width: "100%",
-                  fontFamily: "Manrope, sans-serif",
+                  fontFamily: "DM Sans, sans-serif",
                   fontWeight: 600,
                   fontSize: "0.875rem",
                   cursor: loading ? "not-allowed" : "pointer",

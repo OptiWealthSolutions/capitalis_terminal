@@ -168,6 +168,18 @@ def init_db() -> None:
                     if col not in existing:
                         raw.execute(ddl)
 
+        from .auth.jwt_handler import dev_bypass_enabled
+        if dev_bypass_enabled() and not USE_PG:
+            conn.execute(
+                """INSERT OR IGNORE INTO users
+                   (id, email, hashed_password, created_at, display_name)
+                   VALUES ('local-admin', 'admin@local', '', '2024-01-01T00:00:00Z', 'Admin')"""
+            )
+            conn.execute(
+                """INSERT OR IGNORE INTO subscriptions (user_id, plan, status)
+                   VALUES ('local-admin', 'institutional', 'active')"""
+            )
+
 
 # ---------------------------------------------------------------------------
 # Users
@@ -305,6 +317,18 @@ def get_user_by_email(email: str):
 
 
 def get_user_by_id(user_id: str):
+    from .auth.jwt_handler import dev_bypass_enabled
+    if user_id == "local-admin" and dev_bypass_enabled():
+        return {
+            "id": "local-admin",
+            "email": "admin@local",
+            "hashed_password": "",
+            "created_at": "2024-01-01T00:00:00Z",
+            "display_name": "Admin",
+            "google_sub": None,
+            "avatar_url": None,
+            "referral_code": "ADMIN123"
+        }
     with db_context(DB_PATH) as conn:
         return conn.execute(
             "SELECT * FROM users WHERE id = ?", (user_id,)

@@ -14,6 +14,7 @@ import pandas as pd
 from fastapi import APIRouter, Depends
 
 from ..auth.jwt_handler import get_current_user
+from .. import lse_client
 from ..cache.memory_cache import cache
 
 logger = logging.getLogger(__name__)
@@ -57,15 +58,15 @@ def _load_industry_cache() -> dict[str, str]:
             return industries
         tickers = df["Ticker"].dropna().unique().tolist()
 
-        import yfinance as yf
+        from ..yf_safe import safe_ticker_info
         import concurrent.futures
 
         def fetch_industry(ticker: str) -> tuple[str, str]:
+            industry = lse_client.company_profile(ticker).get("industry")  # LSE first
+            if industry:
+                return ticker, industry
             try:
-                info = yf.Ticker(ticker).fast_info
-                # fast_info doesn't have industry; use full info
-                full = yf.Ticker(ticker).info
-                return ticker, full.get("industry", "")
+                return ticker, safe_ticker_info(ticker, timeout=8, retries=0, cache_fallback=True).get("industry", "")
             except Exception:
                 return ticker, ""
 

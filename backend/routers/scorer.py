@@ -8,6 +8,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -27,9 +28,14 @@ router = APIRouter()
 
 
 class ScorerWeightsRequest(BaseModel):
-    weights: dict[str, float] = Field(..., min_length=1)
+    weights: dict[str, float] | None = Field(default=None, min_length=1)
+    profile: str | None = Field(default=None, description="Weight profile from config.SCORING_PROFILES")
 
     def model_post_init(self, __context) -> None:
+        if self.weights is None:
+            if self.profile is not None and self.profile not in settings.SCORING_PROFILES:
+                raise ValueError(f"Unknown profile '{self.profile}'.")
+            return
         for k, v in self.weights.items():
             if v < 0 or v > 1:
                 raise ValueError(f"Weight for '{k}' must be in [0, 1].")
@@ -72,7 +78,7 @@ def run_scorer(req: ScorerWeightsRequest, current_user: dict = Depends(get_curre
         raise HTTPException(status_code=422, detail="Screened asset list is empty.")
 
     try:
-        scorer = Scorer(df_input=df_screened, custom_weights=req.weights)
+        scorer = Scorer(df_input=df_screened, custom_weights=req.weights, profile=req.profile)
         df_scored = scorer.ComputeScore()
     except Exception as exc:
         logger.error("Scorer execution error: %s", exc, exc_info=True)
@@ -95,8 +101,57 @@ def run_scorer(req: ScorerWeightsRequest, current_user: dict = Depends(get_curre
     # Arrondi sécurisé uniquement sur les colonnes numériques pour éviter les TypeError
     numeric_cols = df_scored.select_dtypes(include=['number']).columns
     df_scored[numeric_cols] = df_scored[numeric_cols].round(4)
+    df_scored = df_scored.replace([np.inf, -np.inf], np.nan).astype(object).where(df_scored.notna(), None)
     records = df_scored.to_dict(orient="records")
-    return {"count": len(records), "assets": records}
+    return {"count": len(records), "assets": records, "profile": req.profile,
+            "factor_diagnostics": scorer.factor_diagnostics}
+
+
+# ---------------------------------------------------------------------------
+# POST /scorer/factor-validation
+# ---------------------------------------------------------------------------
+class FactorValidationRequest(BaseModel):
+    tickers: list[str] | None = Field(default=None, max_length=300)
+    region: str = Field(default="US", pattern="^(US|Europe|North_America|Developed)$")
+    months: int = Field(default=36, ge=12, le=84)
+
+
+@router.post("/factor-validation")
+def factor_validation(req: FactorValidationRequest, current_user: dict = Depends(get_current_user)) -> Any:
+    """
+    Walk-forward rank IC of factor signals (expected return, style premium, low beta, low idiosyncratic
+    vol) against next-month returns, re-estimated monthly with information up to each date only.
+    Default test set: US large caps (>= 20 bn USD) from the LSE universe, independent of any screen.
+    """
+    from src.pf_engine.factor_pricing.exposures import FREQ_BY_REGION, ExposureConfig
+    from src.pf_engine.factor_pricing.walkforward import predictive_ic
+    from .. import lse_fundamentals, price_history
+
+    tickers = req.tickers
+    if not tickers:
+        try:
+            uni = lse_fundamentals.build_universe()
+        except Exception:
+            raise HTTPException(status_code=503, detail="Universe unavailable: pass tickers explicitly.")
+        us = uni[(uni["country"] == "United States") & (uni["marketCapUSD"] >= 2e10) & (uni["avgDollarVolumeM"] >= 50)
+                 & ~uni["symbol"].str.contains(r"\.")]
+        tickers = list(us.sort_values("marketCapUSD", ascending=False)["symbol"][:150])
+    raw = price_history.download(tickers, period="10y", interval="1d", total_return=True)
+    close = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw
+    if close.empty:
+        raise HTTPException(status_code=503, detail="No price history available.")
+    res = predictive_ic(close, req.region, months=req.months, cfg=ExposureConfig(freq=FREQ_BY_REGION.get(req.region, "W")))
+    res["tickers"] = len(close.columns)
+    return res
+
+
+# ---------------------------------------------------------------------------
+# GET /scorer/profiles
+# ---------------------------------------------------------------------------
+@router.get("/profiles")
+def scoring_profiles(current_user: dict = Depends(get_current_user)) -> Any:
+    """Weight profiles (priors, never fitted in-sample)."""
+    return settings.SCORING_PROFILES
 
 
 # ---------------------------------------------------------------------------

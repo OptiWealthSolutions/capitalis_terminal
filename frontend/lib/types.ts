@@ -177,6 +177,103 @@ export interface MonteCarloResult {
   };
 }
 
+export interface SeasonalityMonthMetric {
+  month: number;
+  month_name: string;
+  mean_return: number;
+  volatility: number;
+  positive_months_pct: number;
+}
+
+export interface AssetSeasonality {
+  ticker: string;
+  annual_volatility: number;
+  annual_mean_return: number;
+  monthly_metrics: SeasonalityMonthMetric[];
+  current_month_vol: number;
+  vol_ratio: number;
+  seasonal_score: number;
+}
+
+export interface SeasonalityWeightComparison {
+  ticker: string;
+  base_weight: number;
+  seasonal_weight: number;
+  delta_pct: number;
+  vol_status: string;
+}
+
+export interface SeasonalityResult {
+  current_month: number;
+  current_month_name: string;
+  assets_seasonality: Record<string, AssetSeasonality>;
+  adjusted_weights: Record<string, number>;
+  weight_comparisons: SeasonalityWeightComparison[];
+  seasonal_bias_summary: string;
+}
+
+export interface RebalanceSimMetrics {
+  total_return_pct: number;
+  annualized_return_pct: number;
+  annualized_volatility_pct: number;
+  sharpe_ratio: number;
+  max_drawdown_pct: number;
+  final_value: number;
+}
+
+export interface RebalanceEvent {
+  date: string;
+  portfolio_value: number;
+  turnover_pct: number;
+  rebalanced_amount: number;
+  fee_incurred: number;
+}
+
+export interface DriftMonitorItem {
+  ticker: string;
+  current_price: number;
+  target_weight_pct: number;
+  current_weight_pct: number;
+  drift_pct: number;
+  action: "Acheter" | "Vendre" | "Aligné";
+  amount_eur: number;
+  shares_adjustment: number;
+}
+
+export interface RebalanceSimResult {
+  dates: string[];
+  buy_and_hold_values: number[];
+  rebalanced_values: number[];
+  buy_and_hold_metrics: RebalanceSimMetrics;
+  rebalanced_metrics: RebalanceSimMetrics;
+  rebalance_events: RebalanceEvent[];
+  drift_monitor: DriftMonitorItem[];
+  total_drift_pct: number;
+  next_rebalance_date: string;
+  days_until_next_rebalance: number;
+  rebalancing_benefit_pct: number;
+  volatility_reduction_pct: number;
+}
+
+export interface IdealEntryPriceItem {
+  ticker: string;
+  current_price: number;
+  ideal_buy_price: number;
+  gap_to_target_pct: number;
+  suggested_limit_order: number;
+  sma_50: number;
+  sma_200: number;
+  bollinger_lower: number;
+  bollinger_upper: number;
+  rsi_14: number;
+  high_52w: number;
+  low_52w: number;
+  status: "OPPORTUNITE_ACHAT" | "ATTENTE_REPLI" | "SURACHAT";
+  status_label: string;
+  status_color: string;
+  rationale: string;
+}
+
 // ---------------------------------------------------------------------------
 // Screener
 // ---------------------------------------------------------------------------

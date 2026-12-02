@@ -1,14 +1,17 @@
-import yfinance as yf
 import numpy as np
 import pandas as pd
 from arch import arch_model
+
+from backend.price_history import download as download_history
 
 class GARCHModeler:
     def __init__(self):
         pass
 
     def fetch_and_prepare_data(self, ticker: str, period: str = "5y") -> pd.Series:
-        df = yf.download(ticker, period=period, progress=False)
+        df = download_history(ticker, period=period, total_return=True)
+        if df is None or df.empty or "Close" not in df.columns:
+            raise ValueError(f"Aucune donnée de prix disponible pour {ticker}.")
         if isinstance(df.columns, pd.MultiIndex):
             df = df['Close']
         else:

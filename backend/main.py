@@ -37,16 +37,22 @@ _rate_store: dict[str, list[float]] = defaultdict(list)
 
 _RATE_RULES: dict[str, tuple[int, int]] = {
     # path_prefix: (max_requests, window_seconds)
-    "/api/auth/login":    (10,  60),
-    "/api/auth/register": (5,   300),
-    "/api/equity/search": (30,  60),   # Yahoo Finance proxy — throttle
-    "/api/reporting/":    (5,   60),   # PDF generation is heavy
-    "/api/":              (120, 60),
+    "/api/auth/login":    (30,   60),
+    "/api/auth/register": (15,  300),
+    "/api/equity/search": (300,  60),   # Yahoo Finance proxy
+    "/api/reporting/":    (30,   60),   # PDF generation is heavy
+    "/api/":              (3000, 60),  # High-throughput institutional dashboard quota
 }
+
+_EXEMPT_IPS = {"127.0.0.1", "::1", "localhost", "testclient"}
 
 
 def _check_rate_limit(ip: str, path: str) -> bool:
     """Returns True if request is allowed, False if rate-limited."""
+    # Never rate-limit loopback or local development
+    if os.environ.get("ENV", "development") != "production" or ip in _EXEMPT_IPS:
+        return True
+
     now = time.monotonic()
     for prefix, (limit, window) in _RATE_RULES.items():
         if path.startswith(prefix):
@@ -65,6 +71,7 @@ from .routers import auth as auth_router
 from .routers import alerts as alerts_router
 from .routers import value_chain as value_chain_router
 from .routers import community as community_router
+from .routers import decision as decision_router
 from .routers.settings_router import router as settings_router
 from .cache.memory_cache import cache
 from .db import init_db
@@ -200,11 +207,30 @@ app.include_router(community_router.router, prefix="/api/community", tags=["Comm
 app.include_router(broker.router, prefix="/api/broker", tags=["Broker"])
 app.include_router(share.router, prefix="/api/share", tags=["Share"])
 app.include_router(referral.router, prefix="/api/referral", tags=["Referral"])
+app.include_router(decision_router.router, prefix="/api/decision", tags=["Decision"])
 
 
 # ---------------------------------------------------------------------------
-# Health check
+# Health check & Root
 # ---------------------------------------------------------------------------
+@app.get("/", tags=["System"])
+def root():
+    return {
+        "status": "operational",
+        "service": "CAPITALIS V2 API",
+        "version": API_VERSION,
+        "environment": ENV,
+        "endpoints": {
+            "health": "/api/health",
+            "docs": "/api/docs" if ENV != "production" else None,
+            "decision": "/api/decision",
+            "screener": "/api/screener",
+            "scorer": "/api/scorer",
+            "portfolio": "/api/portfolio"
+        }
+    }
+
+
 @app.get("/api/health", tags=["System"])
 def health_check():
     return {"status": "operational", "version": API_VERSION, "environment": ENV}

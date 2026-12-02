@@ -12,6 +12,7 @@ import yfinance as yf
 from fastapi import APIRouter, HTTPException
 
 from ..cache.memory_cache import cache
+from ..price_history import download as download_history
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -47,9 +48,9 @@ def market_overview() -> Any:
 
     try:
         symbols = [s for s, _ in INDICES]
-        raw = yf.download(
+        raw = download_history(
             tickers=symbols, period="3mo", interval="1d",
-            progress=False, auto_adjust=True, group_by="ticker", threads=True,
+            group_by="ticker",
         )
     except Exception as exc:
         logger.error("Market overview fetch error: %s", exc)
@@ -166,10 +167,9 @@ def get_sector_data() -> Any:
 
     tickers = [etf for etf, _ in SECTOR_ETFS]
     try:
-        raw = yf.download(
+        raw = download_history(
             tickers, period="1y", interval="1d",
-            progress=False, auto_adjust=True,
-            group_by="ticker", threads=True,
+            group_by="ticker",
         )
     except Exception as exc:
         logger.error("Sector data fetch error: %s", exc)
@@ -324,10 +324,32 @@ def get_market_news() -> Any:
                 all_news.append(parsed)
         except Exception as exc:
             logger.warning("News fetch %s: %s", sym, exc)
+            if "currently down" in str(exc).lower() or "rate limit" in str(exc).lower():
+                break
+
+    if not all_news:
+        try:
+            import requests
+            for q in ("stock market", "stocks", "earnings"):
+                resp = requests.get(
+                    "https://query2.finance.yahoo.com/v1/finance/search",
+                    params={"q": q, "quotesCount": 0, "newsCount": 15, "enableFuzzyQuery": False},
+                    headers={"User-Agent": "Mozilla/5.0"},
+                    timeout=8,
+                )
+                if resp.status_code == 200:
+                    for raw_item in resp.json().get("news", []):
+                        parsed = _extract_item(raw_item)
+                        if not parsed or parsed["link"] in seen_links:
+                            continue
+                        seen_links.add(parsed["link"])
+                        all_news.append(parsed)
+        except Exception as exc:
+            logger.warning("Yahoo search news fallback failed: %s", exc)
 
     all_news.sort(key=lambda x: x["published"], reverse=True)
     result = {"news": all_news[:25]}
-    cache.set("market_news", result, ttl=600)
+    cache.set("market_news", result, ttl=600 if all_news else 30)
     return result
 
 
@@ -363,9 +385,9 @@ def get_market_breadth() -> Any:
     yield_spread: float | None = None
 
     try:
-        fg_raw = yf.download(
+        fg_raw = download_history(
             ["^VIX", "^GSPC", "TLT", "^IRX", "^TNX"], period="6mo", interval="1d",
-            progress=False, auto_adjust=True, group_by="ticker", threads=True,
+            group_by="ticker",
         )
         comps: list[float] = []
 
@@ -471,9 +493,9 @@ def get_macro_data() -> Any:
 
     tickers = [t for t, _, _ in MACRO_TICKERS]
     try:
-        raw = yf.download(
+        raw = download_history(
             tickers, period="3mo", interval="1d",
-            progress=False, auto_adjust=True, group_by="ticker", threads=True,
+            group_by="ticker",
         )
     except Exception as exc:
         logger.error("Macro fetch error: %s", exc)

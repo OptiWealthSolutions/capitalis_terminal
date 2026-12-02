@@ -23,7 +23,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 from ..auth.jwt_handler import get_current_user
 from ..plan_gate import get_limits, get_plan_for_user
-from ..yf_safe import safe_download
+from ..price_history import download as download_history
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 if str(ROOT) not in sys.path:
@@ -184,19 +184,50 @@ def _alloc_chart(tickers: list[str], weights: list[float]) -> bytes:
 
 
 def _fetch_meta(tickers: list[str]) -> dict[str, dict[str, str]]:
-    """Bulk fetch sector + country per ticker via yfinance. Cached side-effect: best-effort."""
+    """Fetch sector + country per ticker: local scored CSV / LSE first, then safe_ticker_info in parallel."""
+    import concurrent.futures
+    from .. import lse_client
     from ..yf_safe import safe_ticker_info
+
     out: dict[str, dict[str, str]] = {}
-    for t in tickers:
+    scored_path = ROOT / "data" / "equity_scored.csv"
+    if scored_path.exists():
         try:
-            info = safe_ticker_info(t, cache_fallback=True)
-            out[t] = {
-                "sector":  info.get("sector")  or "Unknown",
-                "country": info.get("country") or "Unknown",
+            df_s = pd.read_csv(scored_path, usecols=lambda c: c in ("Ticker", "Sector", "Country"))
+            if "Ticker" in df_s.columns:
+                for _, row in df_s.iterrows():
+                    tk = str(row["Ticker"]).strip().upper()
+                    sec = str(row.get("Sector") or "").strip()
+                    cty = str(row.get("Country") or "").strip()
+                    if tk and sec and sec not in ("nan", "Unknown", "Inconnu"):
+                        out[tk] = {"sector": sec, "country": cty if cty not in ("nan", "Unknown", "Inconnu", "") else "Unknown"}
+        except Exception:
+            pass
+
+    missing = [t for t in tickers if t.upper() not in out or out[t.upper()]["country"] == "Unknown"]
+
+    def _one(t: str) -> tuple[str, dict[str, str]]:
+        cur = out.get(t.upper(), {"sector": "Unknown", "country": "Unknown"})
+        try:
+            prof = lse_client.company_profile(t)
+            sec = prof.get("sector") or cur["sector"]
+            cty = prof.get("country") or cur["country"]
+            if sec != "Unknown" and cty != "Unknown":
+                return t, {"sector": sec, "country": cty}
+            info = safe_ticker_info(t, timeout=10, retries=0, cache_fallback=True)
+            return t, {
+                "sector":  info.get("sector") or sec or "Unknown",
+                "country": info.get("country") or cty or "Unknown",
             }
         except Exception:
-            out[t] = {"sector": "Unknown", "country": "Unknown"}
-    return out
+            return t, cur
+
+    if missing:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, len(missing))) as pool:
+            for t, meta in pool.map(_one, missing):
+                out[t] = meta
+    # Ensure exact input ticker keys exist
+    return {t: out.get(t, out.get(t.upper(), {"sector": "Unknown", "country": "Unknown"})) for t in tickers}
 
 
 def _pie_chart(data: dict[str, float], title: str) -> bytes:
@@ -280,7 +311,7 @@ def _equity_curve_chart(tickers: list[str], weights: list[float], capital: float
         w_arr = np.array(weights, dtype=float)
         all_tickers = list(set(tickers + ["SPY"]))
 
-        raw = safe_download(all_tickers, period="1y", interval="1d")
+        raw = download_history(all_tickers, period="1y", interval="1d", total_return=True)
         if raw.empty:
             return b""
         if isinstance(raw.columns, pd.MultiIndex):
@@ -709,7 +740,7 @@ def generate_pdf_report(req: ReportRequest, current_user: dict = Depends(get_cur
 
     # ── Fetch market data ────────────────────────────────────────────────────
     try:
-        raw   = safe_download(req.tickers, period="5y", interval="1d")
+        raw   = download_history(req.tickers, period="5y", interval="1d", total_return=True)
         if raw.empty:
             raise ValueError("No data returned for tickers.")
         close = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw

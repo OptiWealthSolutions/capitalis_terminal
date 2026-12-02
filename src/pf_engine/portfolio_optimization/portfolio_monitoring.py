@@ -1,5 +1,6 @@
 import pandas as pd
-import yfinance as yf
+
+from backend.price_history import download as download_history
 
 def calculate_real_drift(target_weights_dict: dict, capital: float = 100000.0) -> pd.DataFrame:
     """
@@ -12,7 +13,7 @@ def calculate_real_drift(target_weights_dict: dict, capital: float = 100000.0) -
         
     try:
         # Téléchargement de l'historique récent
-        hist = yf.download(tickers, period="1mo", progress=False)
+        hist = download_history(tickers, period="1mo")
         
         # Extraction sécurisée des prix de clôture
         if isinstance(hist.columns, pd.MultiIndex):

@@ -154,3 +154,41 @@ SCORING_WEIGHTS = {
     'earningsGrowth': 0.10,   # Croissance des bénéfices
     'Vol_Ann': 0.05,          # Volatilité annualisée (une volatilité basse est meilleure)
 }
+
+# --- Profils de pondération (priors issus de la littérature, non ajustés sur l'échantillon) ---
+# medium_risk : qualité / valeur / momentum / risque + prime de style issue des régressions
+# Fama-French (OLS). Aucun poids n'est estimé in-sample : pas de sur-apprentissage des poids.
+# Validation walk-forward 2023-08 -> 2026-07 (143 grandes capitalisations US, 36 mois, IC de rang) :
+#   prime de style IC +0.025 (t 0.58), vol idiosyncratique basse IC -0.04 (t -1.13), beta bas IC -0.08
+#   (t -1.50), E[R] factoriel IC +0.088 (t 1.86, essentiellement un pari beta en marché haussier).
+#   Aucun signal factoriel n'est significatif : prime de style ramenée à 5 %, IVOL gardée à 5 % comme
+#   contrôle de risque spécifique (pas comme source de rendement). A réévaluer quand l'historique s'allonge.
+SCORING_PROFILES = {
+    'default': SCORING_WEIGHTS,
+    'medium_risk': {
+        # Qualité (34,2%) : rentabilité du capital, solidité, qualité des bénéfices, levier
+        'returnOnInvestedCapital': 0.135,
+        'F_Score': 0.072,
+        'incomeQuality': 0.045,
+        'grossMargins': 0.045,
+        'netDebtToEBITDA': 0.045,
+        # Valeur (19,8%)
+        'trailingPE': 0.072,
+        'freeCashFlowYield': 0.081,
+        'pct_undervaluation': 0.045,
+        # Momentum (13,5%)
+        'momentum_12_1': 0.09,
+        'Sharpe': 0.045,
+        # Risque (13,5%) : volatilité totale et idiosyncratique, drawdown
+        'Vol_Ann': 0.045,
+        'FF_IdioVol': 0.045,
+        'MDD': 0.045,
+        # Primes factorielles hors marché (4,5%) : somme beta_k x prime_k (SMB, HML, RMW, CMA, MOM)
+        'FF_StylePremium': 0.045,
+        # Croissance (4,5%)
+        'earningsGrowth': 0.045,
+        # Rachats nets d'actions (10%) : seul signal stable 2014-2019 et 2020-2026 du test point-in-time sur les
+        # 500 plus grandes capitalisations US (reports/CAPITALIS_SCORES_ACADEMIQUES_20261029.pdf). Autres poids x0,9.
+        'shareIssuance': 0.10,
+    },
+}

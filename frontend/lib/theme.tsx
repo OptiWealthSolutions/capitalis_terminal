@@ -7,22 +7,23 @@ const STORAGE_KEY = "capitalis_theme";
 
 interface ThemeCtx {
   theme: Theme;
+  mounted: boolean;
   toggle: () => void;
   setTheme: (t: Theme) => void;
 }
 
-const Ctx = createContext<ThemeCtx>({ theme: "dark", toggle: () => {}, setTheme: () => {} });
+const Ctx = createContext<ThemeCtx>({ theme: "dark", mounted: false, toggle: () => {}, setTheme: () => {} });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window === "undefined") return "dark";
-    const saved = localStorage.getItem(STORAGE_KEY) as Theme | null;
-    return (saved === "light" || saved === "dark") ? saved : "dark";
-  });
+  const [theme, setThemeState] = useState<Theme>("dark");
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    const saved = localStorage.getItem(STORAGE_KEY) as Theme | null;
+    const initial = (saved === "light" || saved === "dark") ? saved : "dark";
+    setThemeState(initial);
+    document.documentElement.setAttribute("data-theme", initial);
+    setMounted(true);
   }, []);
 
   const setTheme = (t: Theme) => {
@@ -33,7 +34,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const toggle = () => setTheme(theme === "dark" ? "light" : "dark");
 
-  return <Ctx.Provider value={{ theme, toggle, setTheme }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ theme, mounted, toggle, setTheme }}>{children}</Ctx.Provider>;
 }
 
 export function useTheme() {

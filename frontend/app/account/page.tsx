@@ -606,7 +606,7 @@ function ReferralTab() {
               >
                 <span
                   className="flex-1 text-xs truncate"
-                  style={{ color: "var(--t2)", fontFamily: "ui-monospace, monospace" }}
+                  style={{ color: "var(--t2)", fontVariantNumeric: "tabular-nums" }}
                 >
                   {info.share_url}
                 </span>
@@ -625,7 +625,7 @@ function ReferralTab() {
                 </button>
               </div>
               <div className="text-xs mt-2" style={{ color: "var(--t3)" }}>
-                Code : <strong style={{ color: "var(--t2)", fontFamily: "ui-monospace, monospace" }}>{info.code}</strong>
+                Code : <strong style={{ color: "var(--t2)", fontVariantNumeric: "tabular-nums" }}>{info.code}</strong>
               </div>
             </>
           )}

@@ -12,6 +12,7 @@ import { get, post, del, errMsg } from "@/lib/api";
 import BrokerConnector from "@/components/BrokerConnector";
 import ShareButton from "@/components/ShareButton";
 import TickerLogo from "@/components/ui/TickerLogo";
+import OrnsteinUhlenbeckSection from "@/components/tracker/OrnsteinUhlenbeckSection";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -154,6 +155,11 @@ export default function TrackerPage() {
   };
 
   const deletePortfolio = async (id: string) => {
+    const pf = portfolios.find(p => p.id === id);
+    const pfName = pf?.name ?? "ce portefeuille";
+    if (!window.confirm(`Confirmer la suppression définitive du portefeuille "${pfName}" ?\nCette opération est irréversible.`)) {
+      return;
+    }
     try {
       await del(`/portfolio/tracker/${id}`);
       setPortfolios((prev) => {
@@ -161,9 +167,9 @@ export default function TrackerPage() {
         setActiveId(next[0]?.id ?? null);
         return next;
       });
-      toast.success("Portfolio deleted.");
+      toast.success(`Portefeuille "${pfName}" supprimé.`);
     } catch {
-      toast.error("Failed to delete portfolio.");
+      toast.error("Échec de la suppression du portefeuille.");
     }
   };
 
@@ -251,7 +257,7 @@ export default function TrackerPage() {
           <p style={{ fontSize: "0.7rem", fontWeight: 500, letterSpacing: "0.06em", color: "var(--t3)", marginBottom: 4, textTransform: "uppercase" }}>
             Capital
           </p>
-          <h1 style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.75rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.015em", lineHeight: 1.15 }}>
+          <h1 style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.75rem", fontWeight: 700, color: "var(--t1)", letterSpacing: "-0.015em", lineHeight: 1.15 }}>
             {t.tracker.title}
           </h1>
           <p style={{ fontSize: "0.82rem", color: "var(--t3)", marginTop: 4 }}>
@@ -317,37 +323,79 @@ export default function TrackerPage() {
         </div>
       </div>
 
-      {/* ── Portfolio tabs ── */}
+      {/* ── Portfolio tabs & selector ── */}
       {portfolios.length > 0 && (
-        <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 20, borderBottom: "1px solid var(--card-border)", paddingBottom: 0 }}>
-          {portfolios.map(pf => (
-            <div key={pf.id} style={{ display: "flex", alignItems: "center", position: "relative" }} className="group">
-              <button
-                onClick={() => setActiveId(pf.id)}
-                style={{
-                  display: "flex", alignItems: "center", gap: 6,
-                  paddingBottom: 10, paddingLeft: 4, paddingRight: 4, marginRight: 16,
-                  marginBottom: -1,
-                  fontSize: "0.78rem", background: "none", border: "none",
-                  borderBottom: `2px solid ${activeId === pf.id ? "var(--orange)" : "transparent"}`,
-                  color: activeId === pf.id ? "var(--orange)" : "var(--t3)",
-                  fontWeight: activeId === pf.id ? 600 : 400,
-                  cursor: "pointer", transition: "color 0.1s",
-                }}
-              >
-                {pf.name}
-                <span style={{ fontSize: "0.65rem", opacity: 0.7 }}>({pf.positions.length})</span>
-              </button>
-              <button
-                onClick={() => deletePortfolio(pf.id)}
-                className="opacity-0 group-hover:opacity-100"
-                style={{ position: "absolute", right: 0, top: 0, color: "var(--t3)", background: "none", border: "none", cursor: "pointer", padding: 2 }}
-                title="Delete portfolio"
-              >
-                <X size={10} />
-              </button>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 20, borderBottom: "1px solid var(--card-border)", paddingBottom: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            {/* Liste déroulante des portefeuilles */}
+            <select
+              aria-label="Sélectionner un portefeuille tracker"
+              value={activeId ?? ""}
+              onChange={(e) => setActiveId(e.target.value)}
+              style={{
+                padding: "6px 12px",
+                fontSize: "0.78rem",
+                fontWeight: 600,
+                borderRadius: "var(--r-md)",
+                border: "1px solid var(--orange-border)",
+                background: "var(--bg-card)",
+                color: "var(--orange)",
+                cursor: "pointer",
+                outline: "none",
+              }}
+            >
+              {portfolios.map(pf => (
+                <option key={pf.id} value={pf.id} style={{ color: "var(--t1)", background: "var(--bg-card)" }}>
+                  {pf.name} ({pf.positions.length} lignes)
+                </option>
+              ))}
+            </select>
+
+            {/* Onglets sécurisés sans croix */}
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              {portfolios.map(pf => (
+                <button
+                  key={pf.id}
+                  onClick={() => setActiveId(pf.id)}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 6,
+                    padding: "6px 12px",
+                    fontSize: "0.75rem",
+                    borderRadius: "var(--r-md)",
+                    background: activeId === pf.id ? "var(--orange-dim)" : "transparent",
+                    border: `1px solid ${activeId === pf.id ? "var(--orange-border)" : "transparent"}`,
+                    color: activeId === pf.id ? "var(--orange)" : "var(--t3)",
+                    fontWeight: activeId === pf.id ? 600 : 400,
+                    cursor: "pointer", transition: "all 0.15s ease",
+                  }}
+                >
+                  {pf.name}
+                  <span style={{ fontSize: "0.65rem", opacity: 0.75 }}>({pf.positions.length})</span>
+                </button>
+              ))}
             </div>
-          ))}
+          </div>
+
+          {/* Bouton de suppression sécurisé avec confirmation */}
+          {activePf && (
+            <button
+              onClick={() => deletePortfolio(activePf.id)}
+              style={{
+                display: "inline-flex", alignItems: "center", gap: 5,
+                padding: "4px 10px",
+                fontSize: "0.7rem",
+                color: "var(--t3)",
+                background: "transparent",
+                border: "1px solid var(--card-border)",
+                borderRadius: "var(--r-md)",
+                cursor: "pointer",
+              }}
+              title="Supprimer ce portefeuille"
+            >
+              <Trash2 size={11} />
+              Supprimer {activePf.name}
+            </button>
+          )}
         </div>
       )}
 
@@ -496,6 +544,16 @@ export default function TrackerPage() {
               </div>
             )}
           </section>
+
+          {/* ── Ornstein-Uhlenbeck Quantitative Simulation Section ── */}
+          {activePf && positions.length > 0 && (
+            <OrnsteinUhlenbeckSection
+              portfolioId={activePf.id}
+              portfolioName={activePf.name}
+              positions={positions}
+              totalInvested={totals.cost > 0 ? totals.cost : 100000}
+            />
+          )}
         </>
       )}
 
@@ -563,7 +621,7 @@ function StatTile({ label, value, icon, tone }: {
         <span style={{ color: "var(--orange)" }}>{icon}</span>
         {label}
       </div>
-      <div style={{ fontFamily: "Manrope, DM Sans, sans-serif", fontSize: "1.35rem", fontWeight: 700, color, letterSpacing: "-0.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
+      <div style={{ fontFamily: "DM Sans, sans-serif", fontSize: "1.35rem", fontWeight: 700, color, letterSpacing: "-0.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
         {value}
       </div>
     </div>

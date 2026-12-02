@@ -8,15 +8,16 @@ DELETE /api/alerts/{id}      — delete alert
 POST   /api/alerts/check     — evaluate all active alerts (called by cron)
 """
 
+import hmac
 import logging
 import os
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
 
-from ..auth.jwt_handler import get_current_user
+from ..auth.jwt_handler import dev_bypass_enabled, get_current_user
 from ..db import (
     create_alert, get_alerts_for_user, get_all_active_alerts,
     update_alert, delete_alert,
@@ -104,7 +105,16 @@ def remove_alert(alert_id: str, current_user: dict = Depends(get_current_user)):
 _CRON_KEY = os.environ.get("CRON_SECRET_KEY", "")
 
 
-@router.post("/check")
+def _require_cron_key(x_cron_key: Optional[str] = Header(default=None, alias="X-Cron-Key")) -> None:
+    if _CRON_KEY:
+        if x_cron_key and hmac.compare_digest(x_cron_key, _CRON_KEY):
+            return
+    elif dev_bypass_enabled():
+        return
+    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid cron key.")
+
+
+@router.post("/check", dependencies=[Depends(_require_cron_key)])
 async def check_alerts():
     """
     Evaluate all active untriggered alerts.
@@ -125,14 +135,15 @@ async def check_alerts():
 
     if tickers_price:
         try:
-            import yfinance as yf
-            data = yf.download(tickers_price, period="1d", auto_adjust=True, progress=False)
+            from ..price_history import download as download_history
+            data = download_history(tickers_price, period="5d", interval="1d")
             close = data.get("Close") if hasattr(data, "get") else data["Close"] if "Close" in data.columns else None
             if close is not None:
                 if hasattr(close, "columns"):
                     for t in tickers_price:
-                        if t in close.columns:
-                            v = close[t].dropna()
+                        col_key = t.upper()
+                        if col_key in close.columns:
+                            v = close[col_key].dropna()
                             if not v.empty:
                                 prices[t] = float(v.iloc[-1])
                 else:
@@ -145,10 +156,17 @@ async def check_alerts():
     if tickers_earnings:
         try:
             import yfinance as yf
+            from ..yf_safe import _run_with_timeout
             for t in tickers_earnings:
                 try:
-                    cal = yf.Ticker(t).calendar
-                    if cal is not None and not cal.empty:
+                    cal = _run_with_timeout(lambda _t=t: yf.Ticker(_t).calendar, timeout=10)
+                    if isinstance(cal, dict):
+                        ed = cal.get("Earnings Date")
+                        if isinstance(ed, list) and ed:
+                            earnings_dates[t] = pd.Timestamp(ed[0]).to_pydatetime().replace(tzinfo=timezone.utc)
+                        elif ed is not None:
+                            earnings_dates[t] = pd.Timestamp(ed).to_pydatetime().replace(tzinfo=timezone.utc)
+                    elif cal is not None and not cal.empty:
                         ed = cal.get("Earnings Date")
                         if ed is not None and len(ed) > 0:
                             earnings_dates[t] = pd.Timestamp(ed[0]).to_pydatetime().replace(tzinfo=timezone.utc)

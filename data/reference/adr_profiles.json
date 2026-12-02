@@ -1,0 +1,171 @@
+{
+  "_comment": "Identity of US-listed ADRs that LSE reports cover (financial_reports) but that have no LSE company profile. Used by lse_fundamentals.build_universe. Country = headquarters. Keys: override=true replaces LSE profile fields; marketCapCurrency forces the currency of the reported market cap.",
+  "UMC": {
+    "longName": "United Microelectronics Corporation",
+    "sector": "Technology",
+    "industry": "Semiconductors",
+    "country": "Taiwan",
+    "exchange": "NYSE"
+  },
+  "ASX": {
+    "longName": "ASE Technology Holding Co., Ltd.",
+    "sector": "Technology",
+    "industry": "Semiconductors",
+    "country": "Taiwan",
+    "exchange": "NYSE"
+  },
+  "CHT": {
+    "longName": "Chunghwa Telecom Co., Ltd.",
+    "sector": "Communication Services",
+    "industry": "Telecom Services",
+    "country": "Taiwan",
+    "exchange": "NYSE"
+  },
+  "SONY": {
+    "longName": "Sony Group Corporation",
+    "sector": "Technology",
+    "industry": "Consumer Electronics",
+    "country": "Japan",
+    "exchange": "NYSE"
+  },
+  "MUFG": {
+    "longName": "Mitsubishi UFJ Financial Group, Inc.",
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified",
+    "country": "Japan",
+    "exchange": "NYSE"
+  },
+  "SMFG": {
+    "longName": "Sumitomo Mitsui Financial Group, Inc.",
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified",
+    "country": "Japan",
+    "exchange": "NYSE"
+  },
+  "MFG": {
+    "longName": "Mizuho Financial Group, Inc.",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional",
+    "country": "Japan",
+    "exchange": "NYSE"
+  },
+  "IX": {
+    "longName": "ORIX Corporation",
+    "sector": "Financial Services",
+    "industry": "Credit Services",
+    "country": "Japan",
+    "exchange": "NYSE"
+  },
+  "TAK": {
+    "longName": "Takeda Pharmaceutical Company Limited",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General",
+    "country": "Japan",
+    "exchange": "NYSE"
+  },
+  "HDB": {
+    "longName": "HDFC Bank Limited",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional",
+    "country": "India",
+    "exchange": "NYSE"
+  },
+  "IBN": {
+    "longName": "ICICI Bank Limited",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional",
+    "country": "India",
+    "exchange": "NYSE"
+  },
+  "WIT": {
+    "longName": "Wipro Limited",
+    "sector": "Technology",
+    "industry": "Information Technology Services",
+    "country": "India",
+    "exchange": "NYSE"
+  },
+  "JD": {
+    "longName": "JD.com, Inc.",
+    "sector": "Consumer Cyclical",
+    "industry": "Internet Retail",
+    "country": "China",
+    "exchange": "NASDAQ"
+  },
+  "NTES": {
+    "longName": "NetEase, Inc.",
+    "sector": "Communication Services",
+    "industry": "Electronic Gaming & Multimedia",
+    "country": "China",
+    "exchange": "NASDAQ"
+  },
+  "YUMC": {
+    "longName": "Yum China Holdings, Inc.",
+    "sector": "Consumer Cyclical",
+    "industry": "Restaurants",
+    "country": "China",
+    "exchange": "NYSE"
+  },
+  "KB": {
+    "longName": "KB Financial Group Inc.",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional",
+    "country": "South Korea",
+    "exchange": "NYSE"
+  },
+  "SHG": {
+    "longName": "Shinhan Financial Group Co., Ltd.",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional",
+    "country": "South Korea",
+    "exchange": "NYSE"
+  },
+  "PKX": {
+    "longName": "POSCO Holdings Inc.",
+    "sector": "Basic Materials",
+    "industry": "Steel",
+    "country": "South Korea",
+    "exchange": "NYSE"
+  },
+  "HTHT": {
+    "longName": "H World Group Limited",
+    "sector": "Consumer Cyclical",
+    "industry": "Lodging",
+    "country": "China",
+    "exchange": "NASDAQ"
+  },
+  "ZTO": {
+    "longName": "ZTO Express (Cayman) Inc.",
+    "sector": "Industrials",
+    "industry": "Integrated Freight & Logistics",
+    "country": "China",
+    "exchange": "NYSE"
+  },
+  "TME": {
+    "longName": "Tencent Music Entertainment Group",
+    "sector": "Communication Services",
+    "industry": "Internet Content & Information",
+    "country": "China",
+    "exchange": "NYSE"
+  },
+  "VIPS": {
+    "longName": "Vipshop Holdings Limited",
+    "sector": "Consumer Cyclical",
+    "industry": "Internet Retail",
+    "country": "China",
+    "exchange": "NYSE"
+  },
+  "BEKE": {
+    "longName": "KE Holdings Inc.",
+    "sector": "Real Estate",
+    "industry": "Real Estate Services",
+    "country": "China",
+    "exchange": "NYSE"
+  },
+  "INFY": {
+    "marketCapCurrency": "INR"
+  },
+  "BABA": {
+    "country": "China",
+    "override": true
+  }
+}

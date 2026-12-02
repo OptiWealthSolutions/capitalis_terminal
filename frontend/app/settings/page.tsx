@@ -158,7 +158,7 @@ function StyledInput({ value, onChange, type = "text", placeholder, min, max, st
 // Tab panels
 // ---------------------------------------------------------------------------
 function AppearanceTab({ prefs, onChange }: { prefs: UserPreferences; onChange: (p: Partial<UserPreferences>) => void }) {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, mounted } = useTheme();
 
   return (
     <div className="space-y-4">
@@ -172,12 +172,16 @@ function AppearanceTab({ prefs, onChange }: { prefs: UserPreferences; onChange: 
                 { label: "Dark",  value: "dark"  },
                 { label: "Light", value: "light" },
               ]}
-              value={theme}
+              value={mounted ? theme : "dark"}
               onChange={v => setTheme(v as "dark" | "light")}
             />
-            <span style={{ color: "var(--t3)", fontSize: 11 }}>
-              {theme === "dark" ? <Moon size={13} className="inline mr-1" /> : <Sun size={13} className="inline mr-1" />}
-              Active: {theme === "dark" ? "Dark" : "Light"}
+            <span style={{ color: "var(--t3)", fontSize: 11 }} suppressHydrationWarning>
+              {mounted ? (
+                theme === "dark" ? <Moon size={13} className="inline mr-1" /> : <Sun size={13} className="inline mr-1" />
+              ) : (
+                <Moon size={13} className="inline mr-1" />
+              )}
+              Active: {mounted ? (theme === "dark" ? "Dark" : "Light") : "Dark"}
             </span>
           </div>
         </Row>

@@ -109,17 +109,26 @@ def get_ewma_mu(returns, halflife=40):
 
 
 def run_hrp(returns, mu=None, risk_aversion=None):
-    returns = returns.dropna()  # clean copy — don't mutate caller's DataFrame
-    corr = returns.corr()       # compute on clean data (no NaN → no NaN distances)
+    # Clean returns
+    returns = returns.dropna(axis=1, how="all").ffill().bfill().fillna(0.0)
+    
+    corr = returns.corr().fillna(0.0)
+    corr_val = (corr.values + corr.values.T) / 2.0
+    np.fill_diagonal(corr_val, 1.0)
+    corr = pd.DataFrame(corr_val, index=returns.columns, columns=returns.columns)
 
     if mu is None and risk_aversion is not None:
-
         mu = get_ewma_mu(returns, halflife=63)
 
     lw = LedoitWolf().fit(returns)
     cov = pd.DataFrame(lw.covariance_, index=returns.columns, columns=returns.columns) * 252
     
     dist = correlDist(corr)
+    dist_val = np.clip(dist.values, 0.0, 1.0)
+    np.fill_diagonal(dist_val, 0.0)
+    dist_val = (dist_val + dist_val.T) / 2.0
+    dist = pd.DataFrame(dist_val, index=returns.columns, columns=returns.columns)
+
     dist_condensed = ssd.squareform(dist)
     link = sch.linkage(dist_condensed, 'single')
 

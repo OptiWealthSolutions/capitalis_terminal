@@ -1,0 +1,122 @@
+{
+  "AENA.MC": {
+    "available": true,
+    "conid": 793083522,
+    "currency": "EUR",
+    "description": "AENA SME SA",
+    "exchange": "BM",
+    "source": "ibkr_contract_search",
+    "symbol": "AENA",
+    "verified_at": "2026-10-27"
+  },
+  "AGN.AS": {
+    "available": true,
+    "conid": 657105041,
+    "currency": "EUR",
+    "description": "AEGON LTD",
+    "exchange": "AEB",
+    "source": "ibkr_contract_search",
+    "symbol": "AGN",
+    "verified_at": "2026-10-27"
+  },
+  "BHP.AX": {
+    "available": true,
+    "conid": 4036812,
+    "currency": "AUD",
+    "description": "BHP GROUP LTD",
+    "exchange": "ASX",
+    "source": "ibkr_contract_search",
+    "symbol": "BHP",
+    "verified_at": "2026-10-27"
+  },
+  "G.MI": {
+    "available": true,
+    "conid": 29816322,
+    "currency": "EUR",
+    "description": "GENERALI",
+    "exchange": "BVME",
+    "source": "ibkr_contract_search",
+    "symbol": "G",
+    "verified_at": "2026-10-27"
+  },
+  "HWDN.L": {
+    "available": true,
+    "conid": 12605132,
+    "currency": "GBP",
+    "description": "HOWDEN JOINERY GROUP PLC",
+    "exchange": "LSE",
+    "source": "ibkr_contract_search",
+    "symbol": "HWDN",
+    "verified_at": "2026-10-27"
+  },
+  "IMI.L": {
+    "available": true,
+    "conid": 144206341,
+    "currency": "GBP",
+    "description": "IMI PLC",
+    "exchange": "LSE",
+    "source": "ibkr_contract_search",
+    "symbol": "IMI",
+    "verified_at": "2026-10-27"
+  },
+  "INVE-B.ST": {
+    "available": true,
+    "conid": 489524880,
+    "currency": "SEK",
+    "description": "INVESTOR AB-B SHS",
+    "exchange": "SFB",
+    "source": "ibkr_contract_search",
+    "symbol": "INVE.B",
+    "verified_at": "2026-10-27"
+  },
+  "ITX.MC": {
+    "available": true,
+    "conid": 162084958,
+    "currency": "EUR",
+    "description": "INDUSTRIA DE DISENO TEXTIL",
+    "exchange": "BM",
+    "source": "ibkr_contract_search",
+    "symbol": "ITX",
+    "verified_at": "2026-10-27"
+  },
+  "MFC.TO": {
+    "available": true,
+    "conid": 8165730,
+    "currency": "CAD",
+    "description": "MANULIFE FINANCIAL CORP",
+    "exchange": "TSE",
+    "source": "ibkr_contract_search",
+    "symbol": "MFC",
+    "verified_at": "2026-10-27"
+  },
+  "NXT.L": {
+    "available": true,
+    "conid": 957975,
+    "currency": "GBP",
+    "description": "NEXT PLC",
+    "exchange": "LSE",
+    "source": "ibkr_contract_search",
+    "symbol": "NXT",
+    "verified_at": "2026-10-27"
+  },
+  "PUB.PA": {
+    "available": true,
+    "conid": 1254581,
+    "currency": "EUR",
+    "description": "PUBLICIS GROUPE",
+    "exchange": "SBF",
+    "source": "ibkr_contract_search",
+    "symbol": "PUB",
+    "verified_at": "2026-10-27"
+  },
+  "SAN.MC": {
+    "available": true,
+    "conid": 30314144,
+    "currency": "EUR",
+    "description": "BANCO SANTANDER SA",
+    "exchange": "BM",
+    "source": "ibkr_contract_search",
+    "symbol": "SAN",
+    "verified_at": "2026-10-27"
+  }
+}
