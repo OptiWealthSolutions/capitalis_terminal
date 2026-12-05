@@ -8,6 +8,7 @@ but can never commit a plan, edit a mandate or place an order (agent-key scopes)
 Run:   python -m integrations.capitalis_mcp.server        (cwd = repo root)
 Env:   CAPITALIS_API_URL  (default http://127.0.0.1:8002)
        CAPITALIS_API_KEY  (or file ~/.capitalis/agent_key, chmod 600)
+       CAPITALIS_DOCTRINE_PATH (default ~/Projets/Horacle Orchestrator/docs/DOCTRINE_INVESTISSEMENT.md)
 """
 
 from __future__ import annotations
@@ -27,7 +28,11 @@ KEY_FILE = Path(os.environ.get("CAPITALIS_KEY_FILE", Path.home() / ".capitalis" 
 TIMEOUT = float(os.environ.get("CAPITALIS_TIMEOUT", "120"))
 
 logging.getLogger("httpx").setLevel(logging.WARNING)
-GUIDE_PATH = Path(__file__).resolve().parents[2] / "docs" / "GUIDE_ANALYSE_QUALITATIVE.md"
+# Seule source des règles d'investissement : la doctrine d'Horacle Capital (dépôt horacle_orchestrator).
+DOCTRINE_PATH = Path(os.environ.get(
+    "CAPITALIS_DOCTRINE_PATH",
+    Path.home() / "Projets" / "Horacle Orchestrator" / "docs" / "DOCTRINE_INVESTISSEMENT.md",
+)).expanduser()
 
 
 def _api_key() -> str:
@@ -98,11 +103,15 @@ def get_research_queue(portfolio_ref: str | None = None, limit: int = 10) -> Any
 @mcp.tool()
 def get_analysis_guide() -> Any:
     """
-    Full fundamental / qualitative analysis guide (sources, pillar rubrics, red flags, sentiment,
-    thesis structure, calibration, JSON mapping, pre-flight checklist). Read it once per session
-    before the first research_company.
+    Investment doctrine of Horacle Capital (DOCTRINE_INVESTISSEMENT.md): admission, research note
+    plan and five pillars, valuation, sizing, entry, exits, checks. The only source of investment
+    rules. Read it once per session before the first research_company.
     """
-    return GUIDE_PATH.read_text(encoding="utf-8")
+    try:
+        return DOCTRINE_PATH.read_text(encoding="utf-8")
+    except OSError as exc:
+        return {"error": True, "detail": f"Doctrine not readable at {DOCTRINE_PATH} ({exc}). "
+                                          "Set CAPITALIS_DOCTRINE_PATH."}
 
 
 @mcp.tool()
@@ -210,9 +219,9 @@ def research_company(ticker: str = ""):  # optional default prevents client cras
    A pillar without evidence must have status "unknown".
 4. Call submit_qualitative_report with that object.
 5. If the assessment is not accepted, fix the listed issues and resubmit once.
-6. Reply with the narrative summary of guide section 15.4 (composite, veto, pillars, dominant vs
-   variant perception, validation thesis, immediate and possible invalidation, event timing, risk
-   management, key levels, gaps). No buy/sell advice, no price target."""
+6. Reply with a narrative summary following the doctrine (section 9, I-8: composite, veto, pillars,
+   dominant vs variant perception, validation thesis, measurable invalidations, event timing, risk,
+   key levels, gaps). No buy/sell advice, no price target."""
 
 
 @mcp.prompt()

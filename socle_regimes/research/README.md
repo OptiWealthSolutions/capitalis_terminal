@@ -1,4 +1,4 @@
-# research/ — scripts qui produisent les preuves de l'annexe A
+# research/ — scripts qui produisent les preuves de l'annexe A (de l'ancienne STRATEGIE_SPEC.md, retirée le 2026-12-05 ; voir l'historique git)
 
 Exécuter depuis ce dossier (Python 3.11+, pandas, numpy, scipy, statsmodels) :
 
@@ -8,4 +8,4 @@ Exécuter depuis ce dossier (Python 3.11+, pandas, numpy, scipy, statsmodels) :
 
 Données : data/shiller.csv (S&P 500 + dividendes), gs10.csv (taux 10 ans), cpi.csv, gold.csv, wti.csv,
 tbill_2009_2026.txt (FRED TB3MS) ; ibkr_monthly.py contient les clôtures mensuelles IBKR.
-Ces scripts sont des prototypes de recherche, pas le code de production : Claude Code doit les réécrire proprement selon STRATEGIE_SPEC.md.
+Ces scripts sont des prototypes de recherche, pas le code de production : Claude Code doit les réécrire proprement selon horacle_orchestrator/docs/DOCTRINE_INVESTISSEMENT.md.
