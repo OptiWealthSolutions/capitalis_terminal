@@ -1,5 +1,6 @@
 # config.yaml — Socle & Régimes
-# Chaque paramètre ici est référencé dans STRATEGIE_SPEC.md (section indiquée en commentaire).
+# Les règles vivent dans horacle_orchestrator/docs/DOCTRINE_INVESTISSEMENT.md (R1-R24, I-x) ; les « § » des
+# commentaires renvoient à l'ancienne spécification retirée. En cas d'écart, la doctrine fait foi.
 # Règle : aucun nombre « magique » dans le code ; tout seuil vit ici.
 
 meta:
